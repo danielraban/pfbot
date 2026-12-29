@@ -1,0 +1,9 @@
+{
+  "buy": 412,
+  "sell": 390,
+  "realized_profit": "1834.52",
+  "realized_profit_pnl": "0.21",
+  "bought_cost": "8740.10",
+  "pnl_stat": { "token_num": 160, "winrate": "0.34", "avg_holding_period": 186 },
+  "common": { "twitter_username": "", "name": "wallet B", "tags": ["smart_money"] }
+}

@@ -1,0 +1,1300 @@
+:root {
+  color-scheme: dark;
+  --bg: #06070b;
+  --panel: #0d0e12;
+  --panel-2: #121319;
+  --line: #1c1e26;
+  --line-strong: #2a2d38;
+  --text: #fcfcfc;
+  --muted: #777a8c;
+  --mint: #2fe3ac;
+  --lime: #526fff;
+  --down: #ec397a;
+  /* Flat: one panel surface, no borders or shadows; --panel-hi only marks the active item. */
+  --panel-hi: #16171e;
+  /* Depth without borders: a 1px light top edge on surfaces, and a soft glow kept for P/L and a big position. */
+  --edge: color-mix(in srgb, #fff 6%, transparent);
+  --glow-up: color-mix(in srgb, var(--mint) 28%, transparent);
+  --glow-down: color-mix(in srgb, var(--down) 28%, transparent);
+  --radius: 8px;
+  --r: 4px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* old names, mapped onto the new palette */
+  --cyan: var(--mint);
+  --pink: var(--down);
+  --blue: var(--lime);
+  --warn: #e7a84f;
+  --buy: var(--mint);
+  --sell: var(--down);
+  --live: var(--mint);
+}
+
+* { box-sizing: border-box; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html, body { margin: 0; height: 100%; }
+body {
+  /* Faint brand light in two corners: static, so it costs nothing per frame. */
+  background:
+    radial-gradient(900px 600px at 0% 0%, color-mix(in srgb, var(--lime) 7%, transparent), transparent 70%),
+    radial-gradient(800px 500px at 100% 100%, color-mix(in srgb, var(--mint) 5%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  font: 13px/1.4 var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+/* One look for every picker: no native chrome. */
+select { appearance: none; padding: 4px 28px 4px 10px; border-radius: var(--r); border: 1px solid var(--line-strong); background: var(--panel-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23777a8c' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center; cursor: pointer; }
+select:hover { border-color: color-mix(in srgb, var(--lime) 45%, var(--line-strong)); }
+select:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+button { cursor: pointer; transition: background 0.12s, border-color 0.12s, color 0.12s, filter 0.12s; }
+/* Numbers line up in every table and stat. */
+td, dd, strong, .pl{ font-variant-numeric: tabular-nums; }
+button:focus-visible, a:focus-visible, input:focus-visible, .row:focus-visible{
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.desk {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) minmax(300px, 340px);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  height: 100dvh;
+  padding: 12px 12px 12px 0;
+  overflow: hidden;
+}
+.bar { grid-column: 2 / -1; grid-row: 1; }
+.desk > .stack:not(aside) { grid-column: 2; grid-row: 2; overflow-y: auto; }
+.desk > aside.stack { grid-column: 3; grid-row: 2; }
+
+/* Page rail: icon + label per page, the active one lit. */
+.rail { grid-column: 1; grid-row: 1 / -1; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px 8px; border-right: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.rail-mark { display: grid; place-items: center; height: 44px; margin-bottom: 10px; font: 700 20px var(--font-sans), sans-serif; color: var(--lime); }
+.rail button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 2px 7px; border: 0; border-radius: var(--radius); background: none; color: var(--muted); }
+.rail button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 5%, transparent); }
+.rail button.on { color: var(--text); background: var(--panel-hi); box-shadow: inset 2px 0 0 var(--lime); }
+/* Settings sits apart at the bottom. */
+.rail button.bottom { margin-top: auto; }
+.rail .icon { width: 22px; height: 22px; }
+.rail-label { font: 500 10px var(--font-sans), sans-serif; line-height: 1.1; text-align: center; }
+.rail-count { position: absolute; top: 4px; right: 6px; min-width: 16px; padding: 0 4px; border-radius: 999px; font: 600 9px/14px var(--font-mono), monospace; text-align: center; color: #fff; background: var(--lime); }
+.rail button:not(.on) .rail-count { color: var(--text); background: var(--line-strong); }
+
+/* Header KPI cards. */
+.kpis { display: flex; gap: 10px; flex: 1 1 560px; min-width: 0; }
+.kpi { display: flex; flex-direction: column; gap: 4px; flex: 1 1 0; min-width: 0; padding: 2px 16px; }
+.kpi + .kpi { border-left: 1px solid var(--line); }
+.kpi:first-child { padding-left: 0; }
+.kpi-label { font: 500 10px var(--font-sans), sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.kpi-value { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; }
+.kpi-sub { font: 12px var(--font-mono), monospace; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi.tone-up .kpi-value { color: var(--mint); }
+.kpi.tone-down .kpi-value, .kpi.tone-down .kpi-sub { color: var(--down); }
+/* The one glowing number: P/L today. */
+.kpi.pnl.tone-up .kpi-value { text-shadow: 0 0 18px var(--glow-up); }
+.kpi.pnl.tone-down .kpi-value { text-shadow: 0 0 18px var(--glow-down); }
+.kpi.tone-warn .kpi-value { color: var(--warn); }
+.kpi .lossbar { margin: 4px 0 0; }
+.kpi-row { display: flex; align-items: center; gap: 10px; margin-top: 4px; font: 500 13px var(--font-mono), monospace; white-space: nowrap; }
+.kpi-row .bad { color: var(--down); }
+.kpi-row .dim { color: var(--muted); }
+
+/* Cards / Table switch. */
+.view-toggle { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: color-mix(in srgb, var(--bg) 70%, var(--panel)); border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.view-toggle button { border: 0; background: none; color: var(--muted); padding: 3px 10px; border-radius: 6px; font: 500 11px var(--font-sans), sans-serif; }
+.view-toggle button.on { color: var(--text); background: var(--panel-hi); }
+
+/* Card base for the card views: flat panel, the border lights on hover. */
+.card2 { position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border-radius: var(--radius); background: var(--panel-2); border: 1px solid transparent; box-shadow: inset 0 1px 0 var(--edge); transition: border-color 0.15s, background 0.15s, box-shadow 0.3s; }
+.card2:hover { background: var(--panel-hi); }
+.card2.glow-up { border-color: color-mix(in srgb, var(--mint) 40%, transparent); box-shadow: inset 0 1px 0 var(--edge), 0 0 28px -10px var(--glow-up); }
+.card2.glow-down { border-color: color-mix(in srgb, var(--down) 40%, transparent); box-shadow: inset 0 1px 0 var(--edge), 0 0 28px -10px var(--glow-down); }
+
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; padding: 12px; align-content: start; }
+@media (prefers-reduced-motion: reduce) { .card2 { transition: none; } }
+
+/* Under 1100px the side column is too narrow for its tables: stack it under the main column. */
+@media (max-width: 1100px) {
+  .desk { grid-template-columns: minmax(0, 1fr); height: auto; overflow: visible; padding: 8px 8px 72px; }
+  .bar, .desk > .stack:not(aside), .desk > aside.stack { grid-column: 1; grid-row: auto; }
+  /* The rail becomes a bottom tab bar. */
+  .rail { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; flex-direction: row; justify-content: flex-start; overflow-x: auto; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); }
+  .rail-mark { display: none; }
+  .rail button { flex: 1 0 56px; padding: 6px 0 4px; }
+  .rail button.bottom { margin-top: 0; }
+  .rail button.on { box-shadow: inset 0 2px 0 var(--lime); }
+  .rows.big, .rows.small { max-height: 42vh; }
+  /* Stacked, the feed would push everything under it far down: it scrolls in place here. */
+  .live-rows { max-height: 42vh; overflow-y: auto; overscroll-behavior: contain; }
+  aside.stack { overflow: visible; height: auto; }
+  /* Stacked, a long side table (Buy rules) would run thousands of px: scroll it in place. */
+  aside.stack > .adv-card { max-height: 70vh; overflow: auto; }
+}
+/* Phone: the KPI cards wrap two to a row instead of running off the right edge. */
+@media (max-width: 600px) {
+  .kpis { flex-wrap: wrap; row-gap: 10px; }
+  /* Which cards render changes (SOL, Viewing wallet, Bot are conditional): no dividers rather than wrong ones. */
+  .kpi, .kpi + .kpi { flex: 1 1 40%; padding-left: 0; border-left: 0; }
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  padding: 4px 4px 12px;
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, color-mix(in srgb, var(--mint) 35%, transparent), color-mix(in srgb, var(--lime) 35%, transparent) 50%, transparent) 1;
+}
+.eyebrow{
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+h1 { font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -0.03em; line-height: 1; }
+/* P/L today leads the bar; the rest are supporting numbers. */
+.mode-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+.mode-pill.live { color: var(--mint); background: color-mix(in srgb, var(--mint) 14%, transparent); }
+.mode-pill.quotes { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+/* An extra wallet picked: trades go from it, not the bot. Warn edge on the bar and the trade panel. */
+.desk.extra .bar { border-image: none; border-bottom: 2px solid var(--warn); }
+.desk.extra .panel.trade { box-shadow: inset 3px 0 0 var(--warn); }
+.lossbar { display: block; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.lossbar > span { display: block; height: 100%; border-radius: inherit; background: var(--mint); transition: width 0.6s var(--ease); }
+.lossbar.warn > span { background: var(--warn); }
+
+.tools { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex: 0 1 300px; min-width: 180px; margin-left: auto; }
+.dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; margin-right: 6px; }
+/* The ring is its own layer, animated by transform and opacity only: a box-shadow pulse repainted the page every frame. */
+.banner.on .dot-live { position: relative; background: var(--mint); }
+.banner.on .dot-live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--mint); opacity: 0; animation: beacon 1.8s ease-out infinite; }
+@keyframes beacon { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(3.5); opacity: 0; } }
+h2 {
+  font-family: var(--font-sans), ui-sans-serif, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+
+.trade h2 { color: var(--text); font-family: var(--font-sans); font-size: 22px; letter-spacing: -0.02em; text-transform: none; font-weight: 600; }
+
+.banner { font-family: var(--font-mono), monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); display: inline-flex; align-items: center; }
+.banner.on { color: var(--mint); }
+
+.find { width: 100%; max-width: 280px; min-width: 0; padding: 6px 10px; font-size: 12.5px; border-radius: var(--r); }
+.find:focus { border-color: color-mix(in srgb, var(--mint) 55%, var(--line)); }
+
+.panel {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--panel) 96%, #fff), var(--panel) 120px);
+  box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px color-mix(in srgb, var(--line) 55%, transparent);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+.block { display: flex; flex-direction: column; min-height: 0; }
+
+.rows { display: flex; flex-direction: column; gap: 4px; overflow: auto; min-height: 0; flex: 1; }
+.rows.big, .rows.small, .rows.close {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  align-content: start;
+  gap: 8px;
+}
+.rows.close { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rows.close > h2, .rows.close > .empty { grid-column: 1 / -1; }
+
+.row, .bag {
+  display: grid; gap: 2px 10px; text-align: left; width: 100%;
+  background: var(--panel-2); border: 1px solid transparent; border-radius: var(--r); padding: 8px 10px;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+.row { grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; cursor: pointer; }
+.logo { width: 40px; height: 40px; border-radius: var(--r); object-fit: cover; background: var(--bg); grid-column: 1; grid-row: 1 / span 3; }
+.logo.blank { display: block; }
+.title, .mint, .meta, .tags { grid-column: 2; }
+.title { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.mint, .meta { color: var(--muted); font-family: var(--font-mono), ui-monospace, monospace; font-size: 12px; }
+.mint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.row:hover { border-color: var(--line-strong); }
+.row.on { border-color: var(--lime); background: color-mix(in srgb, var(--lime) 10%, var(--panel-2)); }
+
+.close .chip { font-size: 13px; font-weight: 650; }
+
+.links { grid-column: 3; grid-row: 1 / span 3; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0; align-self: center; }
+.links a, .links button {
+  font-size: 12px;
+  line-height: 1;
+  text-decoration: none;
+  text-align: center;
+  border-radius: var(--r);
+  padding: 6px 10px;
+  min-width: 72px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  transition: border-color 0.2s;
+}
+.links a:hover, .links button:hover { border-color: var(--mint); }
+
+.tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.tag {
+  color: var(--warn);
+  font-size: 11px;
+  border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+  border-radius: var(--r);
+  padding: 1px 8px;
+}
+.tag.ca { color: var(--mint); border-color: color-mix(in srgb, var(--mint) 35%, transparent); }
+.curve { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.meter { flex: 1; height: 4px; min-width: 64px; background: var(--line); border-radius: var(--r); overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--mint); transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.meter.done > span { background: var(--blue); }
+.meter.blink > span { background: var(--pink); animation: pulse 1s ease-in-out infinite; }
+.chip {
+  color: var(--mint);
+  border: 1px solid color-mix(in srgb, var(--mint) 35%, transparent);
+  border-radius: var(--r);
+  padding: 0 7px;
+  font-size: 11px;
+  font-family: var(--font-mono), monospace;
+}
+.chip.blink { animation: pulse 1s ease-in-out infinite; color: var(--lime); border-color: color-mix(in srgb, var(--lime) 40%, transparent); }
+@keyframes pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .chip.blink, .meter.blink > span, .banner.on .dot-live::after { animation: none; }
+  .row, .meter > span, button, .adv-table tbody tr { transition: none; }
+}
+
+.stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; height: 100%; }
+
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+input {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 8px 12px;
+}
+input:focus { border-color: var(--mint); outline: none; }
+.actions { display: flex; gap: 8px; }
+.buy, .sell { border: 0; border-radius: var(--r); padding: 10px 18px; font-weight: 600; transition: transform 0.15s, box-shadow 0.2s; }
+.buy { background: linear-gradient(to bottom, color-mix(in srgb, var(--lime) 88%, #fff), var(--lime)); color: #fff; flex: 1; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15); }
+.buy:not(:disabled):hover { filter: brightness(1.08); }
+.sell { background: linear-gradient(to bottom, color-mix(in srgb, var(--down) 88%, #fff), var(--down)); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15); }
+.sell:not(:disabled):hover { filter: brightness(1.08); }
+.buy:disabled, .sell:disabled { opacity: 0.45; cursor: default; }
+.note { color: var(--muted); font-size: 13px; white-space: pre-wrap; margin: 0; }
+.note.bad { color: var(--pink); }
+.empty { color: var(--muted); margin: 4px 0; font-size: 13px; }
+a { color: var(--cyan); }
+.trade { flex: none; height: auto; gap: 6px; padding: 14px; }
+.trade h2 { margin-bottom: 0; }
+.close h2 { color: var(--lime); }
+.close { flex: 1; min-height: 0; overflow: auto; }
+/* Sized to its bags, under Buy: Sell all must never be squeezed off screen. Same table as the boards. */
+.wallet.board { flex: none; max-height: 38vh; }
+/* Your holdings, on every tab: a slim strip, so the tab's own content starts high. Scrolls inside past it. */
+.wallet.mine { flex: none; max-height: 46vh; }
+.wallet > .rest-toggle { all: unset; display: block; cursor: pointer; padding: 4px 14px 10px; font-size: 12px; color: var(--muted); }
+.wallet > .rest-toggle:hover { color: var(--text); }
+.wallet > .rest-toggle:focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; border-radius: var(--r); }
+.wallet > .rest-toggle .dim { margin-left: 6px; font-size: 11px; opacity: 0.7; }
+
+/* Held coins as a sideways strip of cards: Sell all always on the card, one click. */
+.pos-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 280px); gap: 12px; padding: 4px 14px 12px; overflow-x: auto; scroll-snap-type: x proximity; }
+.pos-card { scroll-snap-align: start; gap: 6px; padding: 12px; }
+.pos-head { all: unset; display: flex; align-items: center; gap: 10px; cursor: pointer; min-width: 0; }
+.pos-head:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; border-radius: var(--r); }
+.pos-logo { width: 36px; height: 36px; border-radius: var(--radius); object-fit: cover; background: var(--bg); flex: none; }
+.pos-logo.blank, .logo.blank { display: grid; place-items: center; font: 600 14px var(--font-sans), sans-serif; color: var(--muted); }
+.pos-names { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
+.pos-names strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pos-addr { font: 11px var(--font-mono), monospace; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pos-pct { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.pos-pct.up { color: var(--mint); }
+.pos-pct.down { color: var(--down); }
+.pos-pct .dim { font: 11px var(--font-mono), monospace; color: var(--muted); }
+.pos-spark { min-height: 76px; }
+.pos-value { display: flex; justify-content: space-between; font: 500 13px var(--font-mono), monospace; }
+.pos-value .dim { color: var(--muted); }
+.pos-cost { display: flex; justify-content: space-between; gap: 8px; font: 11.5px var(--font-mono), monospace; color: var(--muted); }
+.pos-cost .up { color: var(--mint); }
+.pos-cost .down { color: var(--down); }
+.pos-sells { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
+.pos-sell { width: 100%; padding: 9px 6px; border-radius: 8px; font-weight: 650; white-space: nowrap; }
+.sell-half { padding: 9px 6px; border-radius: 8px; font-weight: 650; white-space: nowrap; border: 1px solid color-mix(in srgb, var(--down) 55%, var(--line)); background: transparent; color: var(--down); cursor: pointer; }
+.sell-half:not(:disabled):hover { background: color-mix(in srgb, var(--down) 14%, transparent); }
+.sell-half:disabled { opacity: 0.35; cursor: default; }
+.pos-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.pos-actions button { padding: 5px 0; border-radius: 6px; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); font: 500 12px var(--font-mono), monospace; }
+.pos-actions button:not(:disabled):hover { color: var(--mint); border-color: color-mix(in srgb, var(--mint) 50%, var(--line)); }
+.pos-actions button:disabled { opacity: 0.35; cursor: default; }
+@media (max-width: 600px) { .pos-strip { grid-auto-columns: 85vw; scroll-snap-type: x mandatory; } .kpis { flex-basis: 100%; } }
+
+.view-bar { display: flex; justify-content: flex-end; padding: 0 12px; }
+
+/* Trending now stories. */
+
+.adv-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* Closed positions as cards: P/L, then where the peak was and where we sold on one bar. */
+.closed-list { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; }
+.closed-card { font: inherit; color: inherit; text-align: left; width: 100%; display: flex; flex-direction: column; gap: 6px; cursor: pointer; padding: 10px 12px; border-left: 3px solid var(--line-strong); }
+.closed-card.won { border-left-color: var(--mint); }
+.closed-card.lost { border-left-color: var(--down); }
+.closed-card:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+.cc-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cc-top strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-pnl { font: 600 13px var(--font-mono), monospace; white-space: nowrap; }
+.cc-pnl.up { color: var(--mint); }
+.cc-pnl.down { color: var(--down); }
+.cc-sub { display: flex; justify-content: space-between; gap: 8px; font: 11px var(--font-mono), monospace; color: var(--muted); }
+.cc-bar { position: relative; height: 4px; border-radius: 999px; background: var(--line); }
+.cc-bar > span { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.cc-zero { width: 1px; height: 8px; background: var(--muted); }
+.cc-peak { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); }
+.cc-exit { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--bg); }
+.cc-exit.up { background: var(--mint); }
+.cc-exit.down { background: var(--down); }
+/* Copy wallets as cards. */
+.wallet-card { cursor: pointer; }
+.wallet-card.copying { box-shadow: inset 3px 0 0 var(--mint); }
+.wallet-card.dim { opacity: 0.55; }
+.wc-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.wc-avatar { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; font: 700 15px var(--font-sans), sans-serif; color: var(--mint); background: color-mix(in srgb, var(--mint) 13%, var(--bg)); }
+.wc-names { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+.wc-names strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.wc-names .ca-link { color: var(--text); text-decoration: none; min-width: 0; }
+.wc-names > span { font: 11px var(--font-mono), monospace; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wc-score { display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 500 13px var(--font-mono), monospace; }
+.wc-score .up { color: var(--mint); }
+.wc-score .down { color: var(--down); }
+.wbars { display: block; }
+.wbars .track { fill: color-mix(in srgb, var(--text) 7%, transparent); }
+.wbars .rate { fill: color-mix(in srgb, var(--mint) 70%, var(--text)); }
+.wbars .gain { fill: var(--mint); }
+.wbars .loss { fill: var(--down); }
+.wbars line { stroke: var(--muted); }
+.wallet-rows td { vertical-align: middle; }
+/* The trades under it: a long skip note wraps instead of widening the panel. */
+.wallet-rows td:nth-child(5) { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-open { border: 0; background: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 2px 8px; }
+.wallet-rows tr:hover .row-open { color: var(--mint); }
+/* A wallet's drawer: a native dialog pinned to the right edge. */
+.wdrawer { position: fixed; inset: 0 0 0 auto; width: min(380px, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-left: 1px solid var(--line-strong); color: var(--text); background: var(--panel); box-shadow: -24px 0 60px -20px #000; }
+.wdrawer:focus { outline: none; }
+.copy-rules { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.wdrawer[open] { animation: drawer-in 0.22s var(--ease); }
+.wdrawer::backdrop { background: rgba(2, 5, 4, 0.55); backdrop-filter: blur(2px); }
+@keyframes drawer-in { from { transform: translateX(32px); opacity: 0; } }
+.wd-body { display: flex; flex-direction: column; gap: 16px; min-height: 100%; padding: 18px; }
+.wd-body header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.wd-names { display: flex; flex-direction: column; gap: 2px; min-width: 0; font: 12px var(--font-mono), monospace; }
+.wd-names strong { font: 600 20px var(--font-sans), sans-serif; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.wd-names .ca-link { color: var(--muted); text-decoration: none; }
+.wd-names .ca-link:hover { color: var(--mint); }
+.wd-body h3 { margin: 0 0 8px; font: 500 10px var(--font-sans), sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.wd-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 3px 8px; margin-bottom: 12px; }
+.wd-field label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.wd-field input { width: 100%; padding: 7px 10px; border-radius: var(--r); font: 500 13px var(--font-mono), monospace; }
+.wd-field small { grid-column: 1 / -1; font-size: 11px; line-height: 1.35; color: var(--muted); }
+.wd-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.wd-facts > div { padding: 7px 9px; border-radius: var(--r); background: color-mix(in srgb, var(--bg) 60%, transparent); min-width: 0; }
+.wd-facts dt { font: 500 9.5px var(--font-sans), sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.wd-facts dd { margin: 2px 0 0; font: 500 13px var(--font-mono), monospace; overflow-wrap: anywhere; }
+.wd-facts .up dd { color: var(--mint); }
+.wd-facts .down dd { color: var(--down); }
+.wd-facts .dim dd { color: var(--muted); }
+.wd-body footer { display: flex; justify-content: space-between; margin-top: auto; }
+@media (prefers-reduced-motion: reduce) { .wdrawer[open] { animation: none; } }
+.wc-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+.wc-foot .dim { color: var(--muted); font: 11px var(--font-mono), monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A wallet row opens the coin on pump.fun. */
+.wallet.mine tbody tr { cursor: pointer; }
+.wallet h2 { padding: 12px 12px 4px; margin: 0; display: flex; align-items: center; gap: 8px; }
+.wallet .empty { padding: 0 12px 12px; margin: 0; }
+.wallet .count {
+  font: 500 10px var(--font-mono), monospace; color: var(--mint); letter-spacing: 0;
+  padding: 1px 7px; border-radius: var(--r); background: color-mix(in srgb, var(--mint) 12%, transparent);
+}
+.wallet td { padding: 6px 8px; }
+.wallet td:first-child { width: 100%; max-width: 0; }
+.wallet .coin { max-width: none; }
+.wallet .pl { font: 600 12px var(--font-mono), monospace; padding: 2px 6px; border-radius: var(--r); }
+.wallet .pl.up { background: color-mix(in srgb, var(--mint) 12%, transparent); }
+.wallet .pl.down { background: color-mix(in srgb, var(--down) 12%, transparent); }
+.wallet .ca-link { color: inherit; font-family: var(--font-mono), monospace; text-decoration: none; }
+.wallet .ca-link:hover { color: var(--text); text-decoration: underline; }
+.auto { margin-top: 4px; padding: 10px 12px; border-radius: var(--r); border: 1px solid var(--line); background: var(--panel); }
+.auto p { margin: 0; }
+.auto .meta { font-size: 11px; margin-top: 4px; line-height: 1.45; }
+/* The copy log: two lines an event, the full text on hover. */
+.auto .meta.ev { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+.auto .meta.ev .ftag { font: 500 10.5px var(--font-mono), monospace; font-style: normal; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); }
+.auto .meta.ev time { color: var(--muted); margin-right: 4px; }
+.auto .meta.bad { color: var(--down); }
+.auto-head { font: 600 12px var(--font-mono), monospace; color: var(--mint); display: flex; align-items: center; gap: 8px; }
+.auto.off { border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
+.auto.off .auto-head { color: var(--warn); }
+.auto.off .meta { white-space: normal; }
+.auto code { word-break: break-all; font: 11px var(--font-mono), monospace; color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); padding: 0 4px; border-radius: var(--r); }
+.auto-dot.off { background: var(--warn); }
+.auto-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
+/* The setup deck: the Copy side, a grid of label/value pads. A side that can buy has its name lit. */
+.deck { display: flex; flex-direction: column; gap: 8px; }
+.deck-head { display: flex; align-items: center; gap: 8px; margin: 0; font: 600 11px var(--font-sans), sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.side { --c: var(--mint); display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.side header { display: flex; align-items: center; gap: 10px; }
+.side-name { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.side-name strong { font: 600 15px/1.15 var(--font-sans), sans-serif; color: var(--text); }
+.side.live .side-name strong { color: var(--c); }
+.side-name small { font: 400 10.5px var(--font-mono), monospace; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pad em { font: normal 500 9.5px var(--font-sans), sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.pads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.pad { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 4px 7px; border-radius: var(--r); background: color-mix(in srgb, var(--bg) 60%, transparent); min-width: 0; }
+.pad em { flex: none; }
+.pad b { font: 500 11.5px var(--font-mono), monospace; color: var(--text); text-align: right; overflow-wrap: anywhere; }
+.pad.up b { color: var(--mint); }
+.pad.down b { color: var(--down); }
+.pad.off b { color: var(--muted); }
+.pad.wide { grid-column: 1 / -1; }
+.pad.wide b { white-space: nowrap; }
+.deck-warn { font-size: 11px; line-height: 1.4; color: var(--warn); padding: 5px 7px; border-radius: var(--r); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.auto-chip { margin-left: 6px; font: 500 9px var(--font-mono), monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mint); padding: 1px 5px; border-radius: var(--r); background: color-mix(in srgb, var(--mint) 14%, transparent); vertical-align: middle; }
+.auto-chip.off { color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, transparent); }
+.pos-addr .auto-chip { margin: 0 4px 0 0; }
+.auto-chip.hand { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.auto-more { margin-left: auto; flex: none; font: 500 10px var(--font-mono), monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mint); background: none; border: 1px solid color-mix(in srgb, var(--mint) 40%, var(--line)); border-radius: var(--r); padding: 2px 6px; cursor: pointer; }
+.adv-table td.wrap { white-space: normal; }
+/* The Snipe tab log: most of the screen, not a 360px box. */
+
+.trade-head { display: flex; align-items: center; gap: 8px; }
+.log-find { margin-left: auto; max-width: 180px; }
+/* Log filters: three labelled groups (type, rule, outcome) of small pills instead of one wall of boxes. */
+.log-filters { display: flex; flex-direction: column; gap: 6px; padding: 10px 16px 0; }
+.log-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.log-group > span:first-child { width: 64px; flex: none; font: 500 10px var(--font-sans), sans-serif; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.log-group .size { flex: none; padding: 3px 10px; border-radius: 999px; border-color: transparent; background: color-mix(in srgb, var(--text) 5%, transparent); font-size: 12px; }
+.log-group .size:hover { background: color-mix(in srgb, var(--text) 9%, transparent); border-color: transparent; }
+.log-group .size.on { color: var(--mint); border-color: color-mix(in srgb, var(--mint) 35%, transparent); background: color-mix(in srgb, var(--mint) 12%, transparent); }
+.log-group .log-find { padding: 4px 10px; font-size: 12px; }
+.log-sum { padding-top: 0; font: 12px var(--font-mono), monospace; }
+
+.adv-sub.down { color: var(--down); }
+.auto-chip.bad { color: var(--down); background: color-mix(in srgb, var(--down) 14%, transparent); }
+button.auto-chip { border: 0; cursor: pointer; }
+.leaders .leadnote { padding: 0 12px 10px; margin: 0; white-space: normal; }
+.view-bar .ghost.on { outline: 1px solid currentColor; }
+.sell.sm.copybtn { color: var(--mint); background: color-mix(in srgb, var(--mint) 12%, transparent); border-color: color-mix(in srgb, var(--mint) 35%, transparent); }
+.sell.sm.copybtn:not(:disabled):hover { background: var(--mint); color: #04130c; }
+.sell.sm { padding: 5px 12px; font-size: 12px; font-weight: 500; border-radius: var(--r); background: color-mix(in srgb, var(--text) 4%, transparent); color: var(--text); border: 1px solid var(--line-strong); }
+.sell.sm:not(:disabled):hover { background: color-mix(in srgb, var(--mint) 12%, transparent); color: var(--mint); border-color: color-mix(in srgb, var(--mint) 45%, transparent); }
+.sell.sm.danger { background: color-mix(in srgb, var(--down) 14%, transparent); color: var(--down); border: 1px solid color-mix(in srgb, var(--down) 35%, transparent); }
+.sell.sm.danger:not(:disabled):hover { background: var(--down); color: #fff; border-color: var(--down); }
+.buy.sm { flex: none; padding: 5px 12px; font-size: 12px; }
+.close { flex: 1; min-height: 140px; }
+.trade .links { grid-column: auto; grid-row: auto; }
+
+/* d3: market cap sparkline */
+.spark { position: relative; width: 100%; margin: 4px 0; }
+.spark svg { display: block; overflow: visible; }
+.spark-line { fill: none; stroke: var(--mint); stroke-width: 2; }
+.spark svg { color: var(--mint); }
+.spark-head { fill: var(--mint); filter: drop-shadow(0 0 5px var(--mint)); }
+.spark svg[data-trend="down"] .spark-line { stroke: var(--down); }
+.spark svg[data-trend="down"] { color: var(--down); }
+.spark svg[data-trend="down"] .spark-head { fill: var(--down); filter: drop-shadow(0 0 5px var(--down)); }
+.poschart { position: relative; width: 100%; height: 76px; }
+.poschart svg { display: block; overflow: visible; }
+.poschart-line { fill: none; stroke-width: 1.8; }
+.poschart .up .poschart-line { stroke: var(--mint); }
+.poschart .down .poschart-line { stroke: var(--down); }
+.poschart .up { color: var(--mint); }
+.poschart .down { color: var(--down); }
+.poschart-mark line { stroke: var(--muted); stroke-dasharray: 3 3; stroke-width: 1; opacity: 0.6; }
+.poschart-mark text { font: 9.5px var(--font-mono), monospace; fill: var(--muted); }
+.poschart-mark.peak line, .poschart-mark.tp line { stroke: var(--mint); }
+.poschart-mark.peak text, .poschart-mark.tp text { fill: var(--mint); }
+.poschart-mark.stop line { stroke: var(--down); opacity: 0.9; }
+.poschart-mark.stop text { fill: var(--down); }
+.poschart-head.up { fill: var(--mint); filter: drop-shadow(0 0 5px var(--mint)); }
+.poschart-head.down { fill: var(--down); filter: drop-shadow(0 0 5px var(--down)); }
+/* The number comes first; the curve takes what is left of its row. */
+.kpi:has(.pnlcurve) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; }
+.kpi:has(.pnlcurve) > .kpi-label, .kpi:has(.pnlcurve) > .kpi-sub { grid-column: 1 / -1; }
+.pnlcurve { min-width: 0; overflow: hidden; }
+/* Wide screens: the curve gets twice a KPI's room. On a phone the three KPIs share evenly, or Bot runs off. */
+@media (min-width: 601px) { .kpi:has(.pnlcurve) { flex: 2 1 0; } }
+.pnlcurve-hit { fill: transparent; }
+.pnlcurve svg { display: block; overflow: visible; }
+.pnlcurve-line { fill: none; stroke-width: 1.6; }
+.pnlcurve .up .pnlcurve-line { stroke: var(--mint); }
+.pnlcurve .down .pnlcurve-line { stroke: var(--down); }
+.pnlcurve .up { color: var(--mint); }
+.pnlcurve .down { color: var(--down); }
+.pnlcurve circle.up { fill: var(--mint); }
+.pnlcurve circle.down { fill: var(--down); }
+.spark-wait { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font: 11px var(--font-mono), monospace; }
+aside.stack { overflow-y: auto; padding-right: 2px; }
+aside.stack > .panel { flex-shrink: 0; }
+.close { max-height: 46vh; }
+
+/* Smaller: ranked board */
+.board { flex: 1; min-height: 0; overflow: auto; padding: 0; }
+.board table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.board thead th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--panel); text-align: left; padding: 10px 10px 8px;
+  border-bottom: 1px solid var(--line);
+  font: 500 11px var(--font-sans), sans-serif; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted);
+}
+.board td { padding: 7px 10px; border-bottom: 1px solid color-mix(in srgb, var(--line) 45%, transparent); white-space: nowrap; font-size: 13px; }
+.board tbody tr { cursor: pointer; transition: background 0.15s; }
+.board tbody tr:hover { background: color-mix(in srgb, var(--mint) 5%, transparent); }
+.board tbody tr.on { background: color-mix(in srgb, var(--mint) 11%, transparent); box-shadow: inset 3px 0 0 var(--mint); }
+
+.board tbody tr:focus-visible { outline: 2px solid var(--mint); outline-offset: -2px; }
+.board .r { text-align: right; }
+.board .n { width: 34px; color: var(--muted); font: 12px var(--font-mono), monospace; }
+.board td.n.top { color: var(--lime); font-weight: 500; }
+.board .coin { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 240px; }
+.board .coin .logo { width: 28px; height: 28px; border-radius: var(--r); flex: none; grid-row: auto; }
+.board .names { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.board .names strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+.board .names span { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+
+.board .up { color: var(--mint); font-family: var(--font-mono), monospace; }
+.board .down { color: var(--down); font-family: var(--font-mono), monospace; }
+.board .dim { color: var(--muted); font: 12px var(--font-mono), monospace; }
+
+.flash { display: inline-block; animation: flash 0.9s ease-out; border-radius: var(--r); }
+@keyframes flash { from { background: color-mix(in srgb, var(--mint) 35%, transparent); } to { background: transparent; } }
+.flash.down { animation-name: flash-down; }
+@keyframes flash-down { from { background: color-mix(in srgb, var(--down) 35%, transparent); } to { background: transparent; } }
+.mini { display: block; overflow: visible; }
+.mini path { fill: none; stroke-width: 1.5; stroke: var(--mint); }
+.mini.down path { stroke: var(--down); }
+
+@media (prefers-reduced-motion: reduce) { .board tbody tr, .flash { animation: none; } }
+.rows.big, .rows.close { grid-auto-rows: max-content; }
+.board thead th button, .adv-table thead th button { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+.board thead th button:hover, .board thead th.sorted, .adv-table thead th button:hover, .adv-table thead th.sorted { color: var(--text); }
+.board thead th button:focus-visible, .adv-table thead th button:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; border-radius: var(--r); }
+.board thead th.r button { flex-direction: row; }
+.board .arrow, .adv-table .arrow { opacity: 0.4; font-size: 10px; }
+.board th.sorted .arrow, .adv-table th.sorted .arrow { opacity: 1; color: var(--mint); }
+
+.mini .mini-area { fill: color-mix(in srgb, var(--mint) 12%, transparent); stroke: none; }
+.mini.down .mini-area { fill: color-mix(in srgb, var(--down) 10%, transparent); }
+.mini path:not(.mini-area) { vector-effect: non-scaling-stroke; }
+.mini.wait line { stroke: var(--line-strong); stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+
+/* trade flow + coin facts */
+
+.intel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0; }
+.intel .tile { display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); min-width: 0; text-decoration: none; color: inherit; }
+.intel .tile span { font: 10px var(--font-mono), monospace; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.intel .tile strong { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.intel .tile.bad { border-color: color-mix(in srgb, var(--down) 45%, transparent); }
+.intel .tile.bad strong { color: var(--down); }
+.intel .tile.link:hover { border-color: var(--mint); }
+.intel .tile.link strong { color: var(--mint); font-size: 13px; }
+
+/* Board headings. */
+.board-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Quick buy sizes under the SOL box. */
+.sizes { display: flex; gap: 6px; }
+.sizes .size { flex: 1; padding: 6px 0; border-radius: var(--r); border: 1px solid var(--line); background: transparent; color: var(--muted); font: 12px var(--font-mono), monospace; cursor: pointer; }
+.sizes .size:hover { color: var(--text); border-color: var(--line-strong); }
+.sizes .size.on { color: var(--mint); border-color: var(--mint); }
+/* Wallet row actions: adds and 50% quiet and grouped, Sell all the one solid red button. */
+.wallet td.sells { display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+.wallet td.sells > button.sm:not(.sell) {
+  padding: 5px 9px; font: 500 12px var(--font-mono), monospace; color: var(--muted);
+  background: transparent; border: 1px solid var(--line-strong); border-radius: var(--r);
+}
+.wallet td.sells > button.sm:not(.sell):not(:disabled):hover { color: var(--mint); border-color: color-mix(in srgb, var(--mint) 50%, var(--line)); }
+.wallet td.sells > button.sm:not(.sell):disabled { opacity: 0.35; cursor: default; }
+.wallet .sell.sm.half { color: var(--text); background: transparent; border-color: var(--line-strong); }
+.wallet .sell.sm.half:not(:disabled):hover { color: var(--down); background: transparent; border-color: color-mix(in srgb, var(--down) 50%, var(--line)); }
+.wallet .sell.sm.danger:not(.half) { background: var(--down); color: #fff; border-color: var(--down); font-weight: 600; margin-left: 4px; }
+.wallet .sell.sm.danger:not(.half):not(:disabled):hover { filter: brightness(1.1); }
+/* The bot's status, on its own above the Buy box. */
+.botpanel { flex: none; height: auto; padding: 10px; }
+.botpanel .auto { margin-top: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; flex: none; }
+.tabs button { font: 500 13px var(--font-sans), sans-serif; letter-spacing: 0; color: var(--muted); background: none; border: 1px solid transparent; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.tabs button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 5%, transparent); }
+.tabs button.on { color: var(--mint); border-color: color-mix(in srgb, var(--mint) 35%, transparent); background: color-mix(in srgb, var(--mint) 10%, transparent); }
+.tabs .count { margin-left: 6px; padding: 0 6px; border-radius: 999px; font: 500 11px var(--font-mono), monospace; background: color-mix(in srgb, var(--text) 8%, transparent); }
+.tabs button.on .count { background: color-mix(in srgb, var(--mint) 18%, transparent); }
+/* Sub-tabs (inside a page): one quiet segmented control, so the two levels never look alike. */
+.tabs:not([aria-label="View"]) { width: fit-content; max-width: 100%; gap: 2px; padding: 3px; border-radius: calc(var(--r) + 3px); background: color-mix(in srgb, var(--bg) 70%, var(--panel)); border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+.tabs:not([aria-label="View"]) button { border-radius: var(--r); padding: 4px 12px; font-size: 12px; }
+.tabs:not([aria-label="View"]) button.on { color: var(--text); background: var(--panel-hi); border-color: var(--line-strong); }
+.tabs:not([aria-label="View"]) button.on .count { background: color-mix(in srgb, var(--text) 10%, transparent); }
+.block.wallets-tab{ flex: 1; min-height: 260px; }
+.watchlist form.row { display: flex; gap: 6px; align-items: center; padding: 10px; }
+.watchlist form.row input { flex: 1; min-width: 0; padding: 6px 10px; font-size: 12px; }
+.bulk { position: relative; }
+.bulk summary { list-style: none; cursor: pointer; }
+.bulk summary::-webkit-details-marker { display: none; }
+.bulk-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 10; display: grid; gap: 4px; padding: 6px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel-hi); white-space: nowrap; }
+.watchlist .meta { font-size: 11px; padding: 0 12px 6px; margin: 0; }
+.watchlist .empty { padding: 0 12px 12px; margin: 0; }
+.watchlist tr.on strong { color: var(--mint); }
+.watchlist td .sell.sm + .sell.sm { margin-left: 4px; }
+.watchlist td.up { color: var(--mint); }
+.watchlist td.down { color: var(--down); }
+/* Launch watch: cells wrap (long statuses, Grok reasons), addresses shortened, buttons in a row. */
+
+.watchlist .names { display: flex; flex-direction: column; }
+.watchlist .names span { color: var(--muted); font-size: 11px; }
+.wallets-tab .watchlist { container-type: inline-size; }
+
+/* Settings switches: a real toggle. Off in .env = disabled (a switch can only turn a rule off). */
+.toggle { position: relative; width: 38px; height: 22px; padding: 0; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--bg); flex: none; }
+.toggle .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform 0.15s var(--ease), background 0.15s; }
+.toggle.on { background: color-mix(in srgb, var(--mint) 22%, var(--bg)); border-color: color-mix(in srgb, var(--mint) 55%, transparent); }
+.toggle.on .knob { transform: translateX(16px); background: var(--mint); }
+.toggle.busy .knob { opacity: 0.5; }
+.toggle:disabled { opacity: 0.35; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .toggle .knob { transition: none; } }
+
+/* Neutral small button (Follow, Score): outlined, square. Red .sell.sm stays for selling and removing. */
+.ghost { border: 1px solid var(--line-strong); background: transparent; color: var(--text); border-radius: var(--r); padding: 5px 12px; font: 500 12px var(--font-mono), monospace; letter-spacing: 0.02em; }
+.ghost.sm { padding: 3px 9px; font-size: 11px; }
+.ghost:not(:disabled):hover { border-color: var(--mint); color: var(--mint); }
+.ghost:disabled { color: var(--muted); border-color: var(--line); cursor: default; }
+
+.play-filters { flex-wrap: wrap; margin: 0 0 10px; }
+.play-filters .size { flex: none; padding: 5px 10px; }
+/* Wallets table: a row opens the wallet on pump.fun. */
+.board tbody tr.clickable { cursor: pointer; }
+
+/* Live bot P/L beside the Wallet heading. */
+.pnl-live { display: inline-flex; gap: 10px; align-items: baseline; margin-left: 14px; font: 500 13px var(--font-mono), monospace; letter-spacing: 0; text-transform: none; }
+.pnl-live .dim { font-size: 11px; color: var(--muted); }
+
+/* Settings cards: their own height in one scrolling column, never stretched or squeezed. */
+.block.advisors { flex: 1; min-height: 0; overflow-y: auto; gap: 14px; padding-bottom: 16px; }
+
+.adv-card { flex: none; padding: 0; overflow: hidden; }
+.adv-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.adv-head h2 { margin: 0; }
+.adv-head p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+.adv-empty { color: var(--muted); margin: 0; padding: 14px 16px; font-size: 13px; }
+.adv-card .adv-empty:only-of-type { padding: 22px 16px; text-align: center; }
+
+.adv-table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.adv-table thead th {
+  position: sticky; top: 0; z-index: 1; background: var(--panel); text-align: left; padding: 10px 16px 8px;
+  border-bottom: 1px solid var(--line); font: 500 11px var(--font-sans), sans-serif; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); white-space: nowrap;
+}
+.adv-table tbody tr { transition: background 0.12s; }
+.adv-table td { padding: 10px 16px; border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent); font-size: 13px; vertical-align: top; white-space: nowrap; }
+.adv-table tbody tr:last-child td { border-bottom: 0; }
+.adv-table tbody tr.clickable { cursor: pointer; }
+.adv-table tbody tr.clickable:hover { background: color-mix(in srgb, var(--mint) 5%, transparent); }
+.adv-table .r { text-align: right; }
+.adv-table .up { color: var(--mint); font-family: var(--font-mono), monospace; }
+.adv-table .down { color: var(--down); font-family: var(--font-mono), monospace; }
+.adv-table .dim { color: var(--muted); font: 12px var(--font-mono), monospace; }
+.adv-sub { display: block; margin-top: 2px; color: var(--muted); font: 11px var(--font-mono), monospace; }
+
+.adv-table .auto-chip { margin-left: 8px; }
+@media (max-width: 720px) {
+  
+  .adv-card { overflow-x: auto; }
+  .adv-table td, .adv-table thead th { padding-left: 10px; padding-right: 10px; }
+}
+
+/* Pairs tree: parent -> coins quoted in it, drawn with branch lines. */
+
+/* Smaller screens: a compact top bar, so the tables start higher. */
+@media (max-width: 1200px) {
+  .bar { padding: 10px 14px; gap: 8px 20px; }
+  h1 { font-size: 22px; }
+}
+@media (max-width: 600px) {
+  .desk { padding: 8px; gap: 8px; }
+  .bar { padding: 10px; }
+  /* Tabs scroll sideways instead of wrapping into three rows. */
+  .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .tools { width: 100%; margin-left: 0; }
+  .find { flex: 1; width: auto; min-width: 0; }
+  .panel { padding: 8px; }
+  .board td { padding: 6px; }
+  .board .hide-xs { display: none; }
+  /* Wallet: the coin name keeps room, and the sell buttons wrap instead of leaving the screen. */
+  .wallet td:first-child { min-width: 88px; }
+  .wallet td.sells { flex-wrap: wrap; min-width: 150px; gap: 4px; }
+}
+
+/* Copy wallets: the under-cap recheck delay. */
+.recheck { flex-direction: row; align-items: center; gap: 6px; padding: 0 12px 8px; font-size: 12px; color: var(--muted); }
+.recheck input { width: 56px; padding: 3px 6px; font: 500 12px var(--font-mono), monospace; text-align: right; }
+.recheck input:disabled { opacity: 0.4; }
+.recheck .dim { opacity: 0.7; }
+
+/* Agent tab */
+.agent-page { display: grid; gap: 14px; }
+.agent-msgs { display: grid; gap: 10px; max-height: 420px; overflow-y: auto; padding: 4px 0; }
+.agent-msg p, .agent-report { margin: 2px 0 0; white-space: pre-wrap; line-height: 1.45; }
+.agent-msg.user p { color: var(--mint); }
+.agent-msg.error p { color: var(--down); }
+.agent-input { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
+.agent-input textarea { flex: 1; min-width: 0; resize: vertical; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; }
+
+/* Copy review (Wallets tab) */
+.copy-review { padding-bottom: 12px; }
+.copy-review > h2 { padding: 12px 12px 6px; margin: 0; }
+.copy-review h3 { margin: 18px 0 2px; padding: 0 12px; font-size: 13px; }
+.copy-review tbody tr { cursor: default; }
+.copy-review td:last-child { white-space: normal; min-width: 240px; }
+.copy-review .review-missed { padding: 0 12px; }
+.review-missed { display: grid; gap: 10px; }
+/* Check wallet trades: one tbody per wallet under its name row. */
+.wallet-check .view-bar { padding: 0 12px 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wallet-check .note { padding: 0 12px; }
+.wallet-check tr.group th { text-align: left; padding: 12px 10px 4px; font-weight: 600; color: var(--text); }
+.wallet-check button.link { all: unset; cursor: pointer; }
+.wallet-check button.link:hover strong, .wallet-check button.link:focus-visible strong { color: var(--mint); text-decoration: underline; }
+.review-row { border-left: 2px solid var(--mint); padding: 2px 0 2px 10px; display: grid; gap: 2px; line-height: 1.4; }
+
+/* Active now (Wallets tab) */
+.side-badge { font-size: 10px; font-weight: 700; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 6px; }
+.side-badge.is-buy { color: var(--mint); background: color-mix(in srgb, var(--mint) 14%, transparent); }
+.side-badge.is-sell { color: var(--down); background: color-mix(in srgb, var(--down) 14%, transparent); }
+
+/* Alerts: fixed, so the desk's grid never moves for them. */
+.alerts { position: fixed; bottom: 12px; right: 12px; z-index: 40; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 6px; max-width: min(460px, calc(100vw - 24px)); pointer-events: none; }
+.alerts-bell { pointer-events: auto; font-size: 11px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--muted); cursor: pointer; }
+.alerts-bell[aria-pressed="true"] { color: var(--mint); }
+@media (min-width: 1101px) and (min-height: 560px) { .alerts-bell { position: fixed; left: 8px; bottom: 84px; width: 56px; padding: 3px 0; text-align: center; } }
+@media (max-width: 1100px) { .alerts, .results { bottom: 72px; } .results { left: 12px; } }
+.alerts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.alerts li { pointer-events: auto; display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--down); background: var(--panel-hi); color: var(--text); font-size: 13px; }
+/* Trade results: bottom left past the rail, every page (alerts are bottom right, the header stays clear). Same look
+   as the alerts, a green edge for done, red for failed. */
+.results { position: fixed; bottom: 12px; left: 84px; z-index: 40; display: grid; gap: 6px; max-width: min(460px, calc(100vw - 24px)); pointer-events: none; }
+.results .note { pointer-events: auto; display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--mint); background: var(--panel-hi); font-size: 13px; }
+.results .note.bad { border-color: var(--down); }
+.alerts-x { margin-left: auto; padding: 0 4px; border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+.alerts-x:hover { color: var(--text); }
+
+/* Live page. */
+.panel.live { flex: 1 0 auto; min-height: 240px; display: flex; flex-direction: column; }
+.live .adv-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.live-who { display: flex; gap: 4px; margin: 8px 0 2px; overflow-x: auto; scrollbar-width: thin; }
+.live-who button { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel-2); color: var(--muted); font-size: 12px; cursor: pointer; transition: color 0.12s, border-color 0.12s, background 0.12s; }
+.live-who button:hover { color: var(--text); border-color: var(--line-strong); }
+.live-who button.on { color: var(--text); border-color: var(--lime); background: color-mix(in srgb, var(--lime) 14%, var(--panel-2)); }
+.live-who i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+
+.live-who span { font: 500 11px var(--font-mono), monospace; }
+.live-rows { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--line); }
+/* Each row: a card of two lines (three with signal reasons). The left part opens the coin; the score, links and Buy sit right. */
+.live-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-left: 2px solid transparent; }
+.live-item:nth-child(even) { background: color-mix(in srgb, #fff 2%, transparent); }
+.live-item:hover, .live-item:focus-within { background: var(--panel-hi); }
+.live-row { min-width: 0; display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; row-gap: 3px; align-items: center; text-align: left; padding: 9px 12px; border: 0; background: transparent; color: var(--text); font-size: 13px; line-height: 1.35; cursor: pointer; }
+.live-logo { grid-row: 1 / span 3; align-self: start; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex: none; background: var(--bg); }
+.live-logo.blank { display: grid; place-items: center; font: 600 12px var(--font-sans), sans-serif; color: var(--muted); }
+.live-row .l1, .live-row .l2, .live-row .l3 { grid-column: 2; display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
+.live-row .fill { flex: 1 1 0; min-width: 0; }
+/* Line 1: the coin. */
+.live-row .sym { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; }
+.live-row .cname { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.live-row .born { font: 11px var(--font-mono), monospace; color: var(--muted); }
+.live-row .cap { font: 600 15px var(--font-mono), monospace; color: var(--text); }
+.live-row .cap.t-low { color: var(--muted); }
+.live-row .cap.t-big { color: var(--mint); }
+.live-row .chg { font: 12px var(--font-mono), monospace; min-width: 44px; text-align: right; color: var(--muted); }
+.live-row .chg.up { color: var(--mint); }
+.live-row .chg.down { color: var(--down); }
+/* Line 2: who, its form, what it did, when; then the coin's numbers. */
+.live-row .l2 { font-size: 12px; color: var(--muted); }
+.live-row b { font-weight: 500; color: color-mix(in srgb, var(--muted) 60%, var(--text)); overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+.live-row .form { font: 11px var(--font-mono), monospace; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.live-row .form.up { color: var(--mint); background: color-mix(in srgb, var(--mint) 12%, transparent); }
+.live-row .form.down { color: var(--down); background: color-mix(in srgb, var(--down) 12%, transparent); }
+.live-row .form.few { opacity: 0.6; }
+.live-row .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* What the wallet paid: always shown, never cut (very important to the user). 10+ SOL stands out. */
+.live-row .sol-amt { flex: none; font: 600 13px var(--font-mono), monospace; color: var(--text); }
+.live-row .sol-amt.big { color: #04150f; background: var(--mint); padding: 0 7px; border-radius: 4px; }
+.live-row .what.act-buy, .live-row .what.act-sell { padding: 0 8px; border-radius: 999px; font-weight: 500; }
+.live-row .what.act-buy { color: var(--mint); background: color-mix(in srgb, var(--mint) 12%, transparent); }
+.live-row .what.act-sell { color: var(--down); background: color-mix(in srgb, var(--down) 12%, transparent); }
+.live-row em { font-style: normal; color: var(--text); font-family: var(--font-mono), monospace; }
+.live-row time { font: 11px var(--font-mono), monospace; }
+/* A short skip tag in place of the long reason (full text on hover). */
+.live-row .ftag { font: 500 11px var(--font-mono), monospace; font-style: normal; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); }
+.live-row .ftag.held { color: var(--mint); background: color-mix(in srgb, var(--mint) 12%, transparent); }
+.live-row .facts { display: flex; gap: 12px; font: 11px var(--font-mono), monospace; }
+.live-row .facts .gm::before { content: attr(data-k) " "; font-size: 10px; color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.live-row .stale { opacity: 0.5; }
+/* Line 3: the signal's reasons. */
+.live-row .l3 { flex-wrap: wrap; row-gap: 4px; gap: 6px; }
+.live-row .why { font: 500 11px var(--font-mono), monospace; font-style: normal; padding: 1px 8px; border-radius: 999px; }
+.live-row .why.good { color: var(--mint); background: color-mix(in srgb, var(--mint) 10%, transparent); }
+.live-row .why.bad { color: var(--down); background: color-mix(in srgb, var(--down) 10%, transparent); }
+/* Right side: the score on top, links and Buy under it. */
+.live-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 6px; padding: 9px 12px 9px 0; }
+.score { min-width: 30px; padding: 2px 8px; border-radius: 6px; font: 700 13px var(--font-mono), monospace; text-align: center; color: var(--muted); background: color-mix(in srgb, var(--text) 6%, transparent); cursor: help; }
+.score.s1 { color: var(--mint); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mint) 55%, transparent); background: transparent; }
+.score.s2 { color: #04150f; background: var(--mint); box-shadow: 0 0 14px -4px var(--glow-up); }
+.score.sn1 { color: var(--down); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--down) 55%, transparent); background: transparent; }
+.score.sn2 { color: #fff; background: var(--down); }
+.score.late { opacity: 0.55; }
+/* Wallet first buy: still holding (green past 60 s) or sold. */
+.hold-chip { flex: none; padding: 0 5px; border-radius: 4px; font: 600 11px var(--font-mono), monospace; font-style: normal; color: var(--muted); background: color-mix(in srgb, var(--text) 6%, transparent); cursor: help; white-space: nowrap; }
+.hold-chip.site { flex: 0 1 auto; display: inline-block; max-width: 190px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.hold-chip.long { color: var(--mint); background: color-mix(in srgb, var(--mint) 10%, transparent); }
+.hold-chip.sold { color: var(--down); background: color-mix(in srgb, var(--down) 10%, transparent); }
+/* Early score, GMGN's facts not in yet. */
+.score.pending { opacity: 0.7; outline: 1px dashed color-mix(in srgb, var(--text) 30%, transparent); outline-offset: 1px; }
+.sig-tally { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 2px; font-size: 12px; color: var(--muted); cursor: help; }
+.sig-tally span { display: inline-flex; align-items: center; gap: 6px; }
+.sig-tally .score { min-width: 0; padding: 1px 6px; font-size: 12px; }
+.sig-tally i { font: 600 12px var(--font-mono), monospace; font-style: normal; }
+.sig-tally i.up { color: var(--mint); }
+.sig-tally i.down { color: var(--down); }
+.live-links { display: flex; align-items: center; gap: 10px; }
+.live-links a, .live-links .ca { opacity: 0.45; transition: opacity 0.12s; }
+.live-item:hover .live-links a, .live-item:hover .live-links .ca, .live-item:focus-within .live-links a, .live-item:focus-within .live-links .ca { opacity: 1; }
+.live-links a { color: var(--muted); font: 11px var(--font-mono), monospace; text-decoration: none; }
+.live-links a:hover, .live-links a:focus-visible { color: var(--text); text-decoration: underline; }
+.live-links .ca { border: 0; padding: 0; background: none; color: var(--muted); font: 11px var(--font-mono), monospace; cursor: pointer; }
+.live-links .ca:hover, .live-links .ca:focus-visible { color: var(--text); text-decoration: underline; }
+/* Buy shows on the row under the pointer or keyboard focus: twenty bright buttons drowned the data. Always on touch. */
+.live-links .buy.sm { flex: none; padding: 2px 10px; font: 500 12px var(--font-mono), monospace; white-space: nowrap; color: var(--lime); background: color-mix(in srgb, var(--lime) 10%, transparent); border: 1px solid color-mix(in srgb, var(--lime) 55%, transparent); border-radius: 999px; box-shadow: none; opacity: 0; pointer-events: none; transition: opacity 0.12s, background 0.12s; }
+.live-item:hover .live-links .buy.sm, .live-item:focus-within .live-links .buy.sm { opacity: 1; pointer-events: auto; }
+.live-links .buy.sm:hover:not(:disabled) { color: #fff; background: var(--lime); }
+@media (hover: none) { .live-links .buy.sm { opacity: 1; pointer-events: auto; } }
+.live-item.copied, .live-item.sold { border-left-color: var(--mint); }
+.live-item.copied .what, .live-item.sold .what { color: var(--mint); }
+.live-item.wallet-sold { border-left-color: color-mix(in srgb, var(--down) 45%, transparent); }
+.live-item.problem { border-left-color: var(--down); }
+.live-item.problem .what { color: var(--down); }
+.live-item.new { animation: row-in 0.5s var(--ease); }
+.live-item.new.wallet-sold, .live-item.new.problem, .live-item.new:has(.act-sell) { animation-name: row-in-down; }
+@keyframes row-in { from { opacity: 0; transform: translateY(-6px); background: color-mix(in srgb, var(--mint) 22%, transparent); } }
+@keyframes row-in-down { from { opacity: 0; transform: translateY(-6px); background: color-mix(in srgb, var(--down) 22%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .live-item.new { animation: none; } }
+/* Movers strip: up to four coins up 50%+ since the first watched buy, best first, above the feed. */
+.movers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0 2px; }
+.mover { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-areas: "logo sym pct" "logo sub pct"; column-gap: 10px; row-gap: 2px; align-items: center; padding: 10px 12px; text-align: left; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--mint) 45%, transparent); background: color-mix(in srgb, var(--mint) 6%, var(--panel-2)); color: var(--text); }
+.mover:hover { background: color-mix(in srgb, var(--mint) 11%, var(--panel-2)); }
+.mover-logo { grid-area: logo; width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: var(--bg); }
+.mover-logo.blank { display: grid; place-items: center; font: 600 11px var(--font-sans), sans-serif; color: var(--muted); }
+.mover-sym { grid-area: sym; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mover-pct { grid-area: pct; justify-self: end; font: 700 18px var(--font-mono), monospace; color: var(--mint); }
+.mover-sub { grid-area: sub; display: flex; gap: 6px; align-items: center; font: 11px var(--font-mono), monospace; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.mover .run-tag, .mover .fade-tag { font-style: normal; padding: 0 6px; border-radius: 999px; font-size: 10px; }
+.mover .run-tag { color: #04150f; background: var(--mint); }
+.mover .fade-tag { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.mover.mv-hot, .mover.mv-run { box-shadow: 0 0 22px -8px var(--glow-up); }
+.mover.mv-run { border-color: var(--mint); }
+.mover.fading { border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 5%, var(--panel-2)); box-shadow: none; }
+.mover.fading .mover-pct { color: var(--warn); }
+@media (max-width: 1100px) { .movers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 500px) { .movers { grid-template-columns: minmax(0, 1fr); } }
+/* Feed rows of a pinned mover: outlined by tier (50%+, 100%+ glow, 300%+ runner). */
+.live-item.mv-up, .live-item.mv-hot, .live-item.mv-run { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mint) 40%, transparent); }
+.live-item.mv-hot { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mint) 60%, transparent), 0 0 20px -10px var(--glow-up); }
+.live-item.mv-run { box-shadow: inset 0 0 0 1px var(--mint), 0 0 24px -8px var(--glow-up); }
+.movers-sort { padding: 3px 10px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); background: none; color: var(--muted); font: 500 11px var(--font-sans), sans-serif; }
+.movers-sort.on { color: var(--mint); border-color: color-mix(in srgb, var(--mint) 45%, transparent); background: color-mix(in srgb, var(--mint) 10%, transparent); }
+.voice-big { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font: 500 11px var(--font-sans), sans-serif; }
+.voice-big input { width: 44px; padding: 2px 4px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); background: none; color: inherit; font: inherit; }
+
+/* Cards view: the same rows as panels in a grid. */
+.live-rows.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding-top: 8px; border-top: 0; }
+/* Four panels are about 250 px each on a laptop: both lines wrap, the coin's long name goes, links sit under the badge. */
+.live-rows.cards .live-row .l1 { flex-wrap: wrap; row-gap: 2px; }
+.live-rows.cards .live-row .cname { display: none; }
+.live-rows.cards .live-item { grid-template-columns: minmax(0, 1fr); }
+.live-rows.cards .live-side { flex-direction: row-reverse; justify-content: space-between; align-items: center; padding: 0 12px 9px 58px; }
+@media (max-width: 1100px) { .live-rows.cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .live-rows.cards { grid-template-columns: minmax(0, 1fr); } }
+/* Top, right and bottom only: the left edge keeps its meaning (copied/sold mint, problem red), set by .live-item.<kind>. */
+.live-rows.cards .live-item { --card-edge: color-mix(in srgb, var(--line) 80%, transparent); border-top: 1px solid var(--card-edge); border-right: 1px solid var(--card-edge); border-bottom: 1px solid var(--card-edge); border-radius: var(--radius); background: var(--panel-2); }
+.live-rows.cards .live-item:hover, .live-rows.cards .live-item:focus-within { --card-edge: color-mix(in srgb, var(--line-strong) 90%, transparent); background: var(--panel-hi); }
+/* A panel is narrow: its second line wraps, so the coin's numbers fit under the trade at any width. */
+.live-rows.cards .live-row .l2 { flex-wrap: wrap; row-gap: 3px; }
+.live-rows.cards .live-row .facts .gm { display: inline; }
+/* Narrower: the coin's numbers (in the score's reasons and tooltips anyway) give way to the wallet and its trade. */
+@media (max-width: 1400px) { .live-row .facts .gm { display: none; } }
+@media (max-width: 900px) { .live-row .facts, .live-row .cname { display: none; } }
+/* Phone: logo smaller, links under the score, reason chips wrap. */
+@media (max-width: 500px) {
+  .live-row { grid-template-columns: 28px minmax(0, 1fr); column-gap: 10px; padding: 8px 10px; }
+  .live-logo { width: 28px; height: 28px; }
+  .live-row .born, .live-row time { display: none; }
+  .live-links { gap: 8px; }
+  .live-links a { display: none; }
+}
+
+/* Why not bought (trade panel): a button, results as a short scrolling list that wraps (no sideways scroll). */
+.why-bar { display: flex; align-items: center; gap: 10px; }
+.why-story { margin-top: 10px; display: grid; gap: 8px; }
+.why-head { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; font-size: 13px; }
+.why-list { list-style: none; margin: 0; padding: 0; max-height: 34vh; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 6px; }
+.why-ev { padding: 8px 10px; border: 1px solid var(--line); border-left: 2px solid var(--line-strong); border-radius: var(--r); background: var(--panel-2); }
+.why-ev.bought, .why-ev.sold { border-left-color: var(--mint); }
+.why-ev.refused, .why-ev.skipped { border-left-color: var(--warn); }
+.why-meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; color: var(--muted); font: 11px var(--font-mono), monospace; }
+.why-kind { color: var(--text); text-transform: uppercase; letter-spacing: 0.06em; }
+.why-text { margin: 4px 0 0; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.why-fix { margin: 3px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Long chain errors and signatures wrap inside their panel instead of running off it. */
+.note, .botpanel .meta { overflow-wrap: anywhere; }
+.botpanel .meta.bad { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
+/* Coin panel. */
+.coin-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 10px 0 0; }
+.coin-facts dt { color: var(--muted); font-size: 11px; } .coin-facts dd { margin: 2px 0 0; font-size: 13px; }
+
+/* Accounts tab: one card per extra wallet. */
+.panel.accounts { display: grid; gap: 12px; }
+.acc-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.acc-head h2 { margin: 0; }
+.acc-new, .acc-buy, .acc-transfer { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.acc-new input, .acc-buy input, .acc-transfer input, .acc-transfer select { flex: 1 1 160px; min-width: 0; padding: 6px 10px; font-size: 13px; }
+.acc-buy input:nth-child(2) { flex: 0 1 80px; }
+.acc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+.acc-card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.acc-card header { display: flex; align-items: baseline; gap: 10px; }
+.acc-card header strong { font-size: 15px; }
+.acc-addr { padding: 0; border: 0; background: none; color: var(--muted); font: 11px var(--font-mono), monospace; cursor: pointer; }
+.acc-addr:hover { color: var(--text); text-decoration: underline; }
+.acc-sol { margin-left: auto; font: 600 14px var(--font-mono), monospace; }
+.acc-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.acc-table { border: 1px solid var(--line); border-radius: 10px; }
+.acc-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); }
+.acc-chip .meta { font: 12px var(--font-mono), monospace; }
+.acc-chip-send { padding: 0 6px; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; }
+.acc-chip-send:hover { color: var(--text); background: var(--panel); }
+.acc-transfer { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.acc-transfer input { flex: 0 1 120px; }
+.acc-transfer .note { flex-basis: 100%; margin: 0; }
+/* Launch: form on the left, a sticky preview + summary + Launch button on the right; one column when narrow. */
+.launch-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.launch-main { display: grid; gap: 12px; min-width: 0; }
+.launch-sec { display: grid; gap: 10px; padding: 14px; border-radius: var(--radius); background: var(--panel-2); box-shadow: inset 0 1px 0 var(--edge); }
+.launch-sec h3 { margin: 0; font: 600 11px var(--font-sans), sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.launch-sec .meta { margin: 0; }
+/* .meta carries grid-column: 2 for coin rows (line ~204); grids here lay it out in flow. */
+.launch-grid .meta, .launched-grid .meta { grid-column: auto; }
+.launch-grid textarea, .launch-grid select { min-width: 0; padding: 8px 12px; font: inherit; font-size: 13px; color: var(--text); background-color: var(--bg); border: 1px solid var(--line); border-radius: var(--r); }
+.launch-grid textarea { resize: vertical; }
+.launch-field select, .launch-field textarea { width: 100%; }
+.launch-grid .acc-new select { flex: 1 1 160px; }
+.launch-grid textarea:focus, .launch-grid select:focus { border-color: var(--mint); outline: none; }
+/* Room for the global select chevron where a rule above sets its own padding. */
+.acc-transfer select, .launch-grid select { padding-right: 28px; }
+.launch-coin { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; }
+.launch-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-content: start; }
+.launch-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.launch-field > span { display: flex; justify-content: space-between; gap: 8px; }
+.launch-field em { font: normal 11px var(--font-mono), monospace; color: color-mix(in srgb, var(--muted) 70%, transparent); }
+.launch-drop { position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 8px; border: 1px dashed var(--line-strong); border-radius: var(--radius); background: var(--bg); font-size: 11px; text-align: center; line-height: 1.4; color: var(--muted); cursor: pointer; overflow: hidden; transition: border-color 0.15s, background 0.15s; }
+.launch-drop b { color: var(--text); font-weight: 600; }
+.launch-drop:hover, .launch-drop.on { border-color: var(--mint); background: color-mix(in srgb, var(--mint) 6%, var(--bg)); }
+.launch-drop.has { padding: 0; border-style: solid; }
+.launch-drop img { width: 100%; height: 100%; object-fit: cover; }
+.launch-drop input { position: absolute; width: 0; height: 0; opacity: 0; }
+.launch-more summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+.launch-more summary:hover { color: var(--text); }
+.launch-more[open] summary { margin-bottom: 8px; }
+.launch-more > input { width: 100%; }
+.launch-fold > summary { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; list-style: none; cursor: pointer; }
+.launch-fold > summary::-webkit-details-marker { display: none; }
+.launch-fold > summary h3::before { content: "▸"; display: inline-block; width: 14px; transition: transform 0.15s var(--ease); }
+.launch-fold[open] > summary h3::before { transform: rotate(90deg); }
+.launch-fold[open] > summary { margin-bottom: 10px; }
+.launch-fold > * + * { margin-top: 8px; }
+.launch-sol { display: flex; align-items: center; gap: 8px; }
+.launch-sol input { flex: 1; min-width: 0; font: 500 15px var(--font-mono), monospace; }
+.launch-sol b { font: 600 12px var(--font-mono), monospace; color: var(--muted); }
+.launch-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.launch-chips button { padding: 4px 10px; font: 500 12px var(--font-mono), monospace; color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; }
+.launch-chips button:hover { color: var(--text); border-color: var(--line-strong); }
+.launch-chips button.on { color: var(--mint); border-color: color-mix(in srgb, var(--mint) 45%, transparent); background: color-mix(in srgb, var(--mint) 10%, transparent); }
+.launch-add { justify-self: start; }
+.launch-bar { height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--text) 8%, transparent); overflow: hidden; }
+.launch-bar > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(to right, color-mix(in srgb, var(--mint) 55%, transparent), var(--mint)); transition: width 0.3s var(--ease); }
+.launch-bar.bad > span { background: var(--down); }
+.launch-aside { position: sticky; top: 12px; display: grid; gap: 10px; }
+.launch-preview { display: flex; gap: 12px; padding: 14px; border-radius: var(--radius); background: linear-gradient(to bottom, var(--panel-hi), var(--panel-2)); box-shadow: inset 0 1px 0 var(--edge); }
+.launch-avatar { flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: var(--radius); overflow: hidden; background: color-mix(in srgb, var(--lime) 18%, var(--bg)); font: 700 28px var(--font-sans), sans-serif; color: color-mix(in srgb, var(--lime) 80%, #fff); }
+.launch-avatar.sm { width: 36px; height: 36px; font-size: 15px; }
+.launch-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.launch-preview-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.launch-preview-text strong { font: 600 16px var(--font-sans), sans-serif; overflow-wrap: anywhere; }
+.launch-preview-text > span { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.launch-preview-text p { margin: 4px 0 0; font-size: 12px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.launch-socials { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.launch-socials .auto-chip { margin: 0; }
+.launch-pads { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.launch-go { width: 100%; padding: 13px 18px; font-size: 15px; }
+.launch-why { margin: 0; font-size: 12px; text-align: center; }
+.launch-aside .note { margin: 0; }
+.launch-steps { display: grid; gap: 8px; margin: 0; padding: 14px; list-style: none; border-radius: var(--radius); background: var(--panel-2); font-size: 13px; color: var(--muted); }
+.launch-steps li { display: flex; align-items: center; gap: 8px; }
+.launch-steps li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.launch-steps li.on { color: var(--text); }
+.launch-steps li.on::before { background: var(--mint); animation: pulse 1s ease-in-out infinite; }
+.launch-steps li.done::before { background: var(--mint); }
+.launch-result { display: grid; gap: 8px; padding: 14px; border-radius: var(--radius); background: var(--panel-2); border: 1px solid color-mix(in srgb, var(--mint) 30%, transparent); font-size: 13px; }
+.launch-result.bad { border-color: color-mix(in srgb, var(--down) 40%, transparent); }
+.launch-result > strong { color: var(--mint); }
+.launch-result.bad > strong { color: var(--down); }
+.launch-result p { margin: 0; overflow-wrap: anywhere; }
+.launch-ca { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 6px 6px 10px; border-radius: var(--r); background: var(--bg); font: 13px var(--font-mono), monospace; }
+@media (max-width: 900px) {
+  .launch-grid { grid-template-columns: minmax(0, 1fr); }
+  .launch-aside { position: static; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launch-steps li.on::before, .launch-bar > span, .launch-fold > summary h3::before { animation: none; transition: none; }
+}
+/* Launched: one card per coin. */
+.launched-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.launched-card { display: grid; gap: 10px; align-content: start; padding: 14px; border-radius: var(--radius); background: var(--panel-2); box-shadow: inset 0 1px 0 var(--edge); border: 1px solid transparent; transition: border-color 0.15s; }
+.launched-card:hover { border-color: var(--line-strong); }
+.launched-card > header { display: flex; align-items: center; gap: 10px; }
+.launched-title { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.launched-title .ca-link { font-weight: 600; color: var(--text); text-decoration: none; }
+.launched-title .meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.launched-cap { display: flex; flex-direction: column; gap: 2px; }
+.launched-cap b { font: 600 20px var(--font-mono), monospace; }
+.launched-cap b.up { color: var(--mint); }
+.launched-bags { display: flex; flex-wrap: wrap; gap: 4px; }
+.launched-card > footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.launched-card .note { margin: 0; }
+.acc-bags .launch-holding { grid-template-columns: minmax(0, 1fr) auto auto; }
+.acc-more summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.acc-more[open] summary { margin-bottom: 8px; }
+.pos-wallets { display: grid; gap: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
+.pos-wallets select { min-width: 0; flex: 1; }
+.group-trade { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.group-trade p { margin: 0; }
+/* .meta carries grid-column: 2 for coin rows, and panel labels stack: both undone here. */
+.group-trade .meta { grid-column: auto; }
+.group-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 4.5em; align-items: center; gap: 8px; min-height: 34px; }
+.group-trade .group-row label { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; min-width: 0; margin: 0; cursor: pointer; }
+.group-row label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.group-trade .group-row input[type="checkbox"] { flex: none; width: auto; margin: 0; }
+.group-trade .group-row > input { width: 100%; min-width: 0; padding: 5px 8px; }
+.kpi-wallet { font: inherit; font-weight: 600; max-width: 12em; }
+.acc-secret code { display: block; padding: 8px; border-radius: 6px; background: var(--panel); font: 11px var(--font-mono), monospace; overflow-wrap: anywhere; user-select: all; }
+.acc-bags { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.acc-bags li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto auto; gap: 6px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.acc-bags .sell-half { padding: 4px 8px; font-size: 12px; }
+.acc-bags .meta { font: 12px var(--font-mono), monospace; }
+
+/* Motion: a shown number that moved flashes its direction; P/L today pulses on a close. */
+.tick-up, .tick-down { border-radius: var(--r); animation: 0.7s var(--ease); }
+.tick-up { animation-name: tick-up; }
+.tick-down { animation-name: tick-down; }
+@keyframes tick-up { from { background: color-mix(in srgb, var(--mint) 30%, transparent); filter: brightness(1.4); } }
+@keyframes tick-down { from { background: color-mix(in srgb, var(--down) 30%, transparent); filter: brightness(1.4); } }
+.kpi.pnl.tick-up, .kpi.pnl.tick-down { background: none; filter: none; animation: none; }
+.kpi.pnl.tick-up .kpi-value { animation: pnl-pulse 0.8s var(--ease); --pulse: var(--glow-up); }
+.kpi.pnl.tick-down .kpi-value { animation: pnl-pulse 0.8s var(--ease); --pulse: var(--glow-down); }
+@keyframes pnl-pulse { 40% { transform: scale(1.06); text-shadow: 0 0 28px var(--pulse); } }
+.kpi-value { transform-origin: left center; }
+/* Press feedback. */
+.buy:active:not(:disabled), .sell:active:not(:disabled), .sell-half:active:not(:disabled), .ghost:active:not(:disabled), .size:active:not(:disabled), .pos-actions button:active:not(:disabled) { transform: scale(0.97); }
+/* The button that sent a trade still in flight: a light sweep instead of a plain dim. */
+button.busy:disabled { opacity: 1; cursor: progress; background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.18) 50%, transparent 70%); background-size: 200% 100%; animation: sweep 1s linear infinite; }
+.sell.busy:disabled { background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.25) 50%, transparent 70%), linear-gradient(var(--down), var(--down)); background-size: 200% 100%, 100% 100%; }
+@keyframes sweep { from { background-position: 150% 0, 0 0; } to { background-position: -50% 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tick-up, .tick-down, .kpi.pnl.tick-up .kpi-value, .kpi.pnl.tick-down .kpi-value, button.busy:disabled, .flash.down { animation: none; }
+  .buy:active:not(:disabled), .sell:active:not(:disabled), .sell-half:active:not(:disabled), .ghost:active:not(:disabled), .size:active:not(:disabled), .pos-actions button:active:not(:disabled) { transform: none; }
+}
+
+/* No open positions: one line, not a big empty box above the feed. */
+.panel.wallet.is-empty { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 8px 12px; }
+.panel.wallet.is-empty > * { margin: 0; }
+
+
+/* Table view: a real table. One grid template for the header and every row, so each column lines up down the page.
+   Roomy on purpose (56 px rows, 14 px text): read at a glance, SOL first among the numbers. */
+/* Breakpoints below are container queries on the table's own width, not the viewport: the rail and right panel take a
+   varying share, so a viewport breakpoint let the wide template overflow and scroll the panel sideways. */
+.live-rows.table { --lt-cols: 64px minmax(120px, 180px) 104px 96px minmax(150px, 1fr) 84px 120px 84px 56px 132px; border-top: 0; container: lt-table / inline-size; }
+.lt-head, .lt-row { display: grid; grid-template-columns: var(--lt-cols); column-gap: 16px; align-items: center; padding: 0 16px; }
+.lt-head { position: sticky; top: 0; z-index: 2; height: 34px; background: var(--panel); border-bottom: 1px solid var(--line); font: 600 10px var(--font-sans), sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lt-head .r { text-align: right; }
+.lt-row { min-height: 56px; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); border-left: 2px solid transparent; cursor: pointer; font-size: 14px; }
+.lt-row:hover, .lt-row:focus-within { background: var(--panel-hi); }
+.lt-row.copied { border-left-color: var(--mint); }
+.lt-row.problem { border-left-color: var(--down); }
+.lt-row.new { animation: row-in 0.5s var(--ease); }
+.lt-row.new.wallet-sold, .lt-row.new.problem { animation-name: row-in-down; }
+.lt-row.mv-up, .lt-row.mv-hot, .lt-row.mv-run { background: color-mix(in srgb, var(--mint) 5%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mint) 35%, transparent); }
+.lt-row.mv-run { box-shadow: inset 0 0 0 1px var(--mint), 0 0 24px -10px var(--glow-up); }
+.lt-time { font: 12px var(--font-mono), monospace; color: var(--muted); }
+.lt-wallet { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lt-wallet b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-wallet .form { align-self: flex-start; font: 11px var(--font-mono), monospace; padding: 0 6px; border-radius: 999px; color: var(--muted); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.lt-wallet .form.up { color: var(--mint); background: color-mix(in srgb, var(--mint) 12%, transparent); }
+.lt-wallet .form.down { color: var(--down); background: color-mix(in srgb, var(--down) 12%, transparent); }
+.lt-wallet .form.few { opacity: 0.6; }
+.lt-did { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lt-did .did { font-style: normal; font-weight: 600; font-size: 13px; padding: 2px 10px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.lt-did .did.buy { color: var(--mint); background: color-mix(in srgb, var(--mint) 13%, transparent); }
+.lt-did .did.sell { color: var(--down); background: color-mix(in srgb, var(--down) 13%, transparent); }
+.lt-did .did.bad { color: #fff; background: var(--down); }
+.lt-did .did.skip { color: var(--muted); font-weight: 500; background: color-mix(in srgb, var(--text) 6%, transparent); }
+.lt-did em { font-style: normal; font: 12px var(--font-mono), monospace; color: var(--muted); }
+.lt-sol { justify-self: end; font: 700 16px var(--font-mono), monospace; color: var(--text); white-space: nowrap; }
+.lt-sol.big { color: #04150f; background: var(--mint); padding: 1px 8px; border-radius: 6px; }
+.lt-coin { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: none; text-align: left; color: var(--text); }
+.lt-logo { width: 30px; height: 30px; border-radius: 50%; flex: none; object-fit: cover; background: var(--bg); }
+.lt-logo.blank { display: grid; place-items: center; font: 600 11px var(--font-sans), sans-serif; color: var(--muted); }
+.lt-coin > span { display: flex; flex-direction: column; min-width: 0; }
+.lt-coin b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-coin small { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-cap { justify-self: end; font: 600 14px var(--font-mono), monospace; color: var(--text); }
+.lt-cap.t-low { color: var(--muted); }
+.lt-cap.t-big { color: var(--mint); }
+.lt-chg { justify-self: end; min-width: 0; max-width: 100%; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font: 13px var(--font-mono), monospace; color: var(--muted); }
+/* Past copies' odds from here (lib/hold-odds.ts): small, under the change; tinted by the median outcome. */
+.odds { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 11px var(--font-sans), sans-serif; white-space: nowrap; color: var(--muted); }
+.odds.up { color: color-mix(in srgb, var(--mint) 75%, var(--muted)); }
+.odds.down { color: color-mix(in srgb, var(--down) 75%, var(--muted)); }
+.lt-chg.up { color: var(--mint); }
+.lt-chg.down { color: var(--down); }
+.lt-holders { justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font: 13px var(--font-mono), monospace; }
+.lt-holders .grad { font-style: normal; font-size: 10px; padding: 0 6px; border-radius: 999px; color: var(--mint); background: color-mix(in srgb, var(--mint) 14%, transparent); }
+.lt-holders .curve-bar { display: block; width: 52px; height: 3px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.lt-holders .curve-bar > i { display: block; height: 100%; background: color-mix(in srgb, var(--mint) 70%, var(--lime)); }
+.lt-sig .score { font-size: 13px; }
+/* Buy and the links menu: shown on the row under the pointer or keyboard focus; always on touch. */
+.lt-act { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.lt-act .buy.sm { padding: 3px 12px; font: 500 13px var(--font-mono), monospace; color: var(--lime); background: color-mix(in srgb, var(--lime) 10%, transparent); border: 1px solid color-mix(in srgb, var(--lime) 55%, transparent); border-radius: 999px; box-shadow: none; }
+.lt-act .buy.sm:hover:not(:disabled) { color: #fff; background: var(--lime); }
+.lt-act > * { opacity: 0; transition: opacity 0.12s; }
+.lt-row:hover .lt-act > *, .lt-row:focus-within .lt-act > *, .lt-more[open] { opacity: 1; }
+@media (hover: none) { .lt-act > * { opacity: 1; } }
+.lt-more { position: relative; }
+.lt-more summary { list-style: none; cursor: pointer; padding: 2px 8px; border-radius: 6px; color: var(--muted); font-size: 16px; line-height: 1; }
+.lt-more summary::-webkit-details-marker { display: none; }
+.lt-more summary:hover { color: var(--text); background: color-mix(in srgb, var(--text) 8%, transparent); }
+.lt-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; display: flex; flex-direction: column; min-width: 140px; padding: 4px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgb(0 0 0 / 0.5); }
+.lt-menu a, .lt-menu button { padding: 6px 10px; border: 0; border-radius: 6px; background: none; text-align: left; font-size: 13px; color: var(--text); text-decoration: none; }
+.lt-menu a:hover, .lt-menu button:hover { background: var(--panel-hi); }
+/* Narrower: Since and Holders give way; the coin keeps its room. The wide template needs ~1,172 px of table
+   (measured: row scrollWidth). */
+@container lt-table (max-width: 1180px) {
+  .lt-head, .lt-row { --lt-cols: 56px minmax(110px, 160px) 96px 88px minmax(140px, 1fr) 80px 56px 120px; }
+  .lt-head > :nth-child(7), .lt-head > :nth-child(8), .lt-row > .lt-chg, .lt-row > .lt-holders { display: none; }
+}
+/* Two lines per row (phone, or a narrow table): time, wallet, what, SOL / coin, cap, signal. The narrow template
+   needs ~890 px of table. */
+@container lt-table (max-width: 900px) {
+  .lt-head { display: none; }
+  .lt-row { grid-template-columns: 44px minmax(0, 1fr) auto auto; grid-template-areas: "time wallet did sol" "time coin cap sig"; row-gap: 6px; padding: 10px 12px; }
+  .lt-time { grid-area: time; }
+  .lt-wallet { grid-area: wallet; }
+  .lt-did { grid-area: did; }
+  .lt-sol { grid-area: sol; }
+  .lt-coin { grid-area: coin; }
+  .lt-cap { grid-area: cap; }
+  .lt-sig { grid-area: sig; }
+  .lt-chg, .lt-holders, .lt-act { display: none; }
+}
+
+/* BNB feed (Live page): status, research panel, wallet list. Rows use the .live-* styles. */
+.bnb-status { display: inline-flex; align-items: center; gap: 6px; font: 11px var(--font-mono), monospace; color: var(--muted); }
+.bnb-status i { width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
+.bnb-status.bad { color: var(--down); }
+.bnb-status.bad i { background: var(--down); }
+.bnb-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+.bnb-note.bad { color: var(--down); }
+.bnb-mine { margin: 10px 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--mint) 45%, transparent); border-radius: var(--r); background: var(--panel-2); }
+.bnb-mine h3 { margin: 0 0 6px; font-size: 13px; }
+.bnb-mine ul { list-style: none; margin: 0; padding: 0; }
+.bnb-mine li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 5px 0; border-top: 1px solid var(--line); font: 12px var(--font-mono), monospace; color: var(--muted); }
+.bnb-mine li:first-child { border-top: 0; }
+.bnb-mine .sym { border: 0; padding: 0; background: none; color: var(--text); font-weight: 600; cursor: pointer; }
+.bnb-mine .ca { color: var(--muted); font-weight: 400; }
+.bnb-mine .up { color: var(--mint); }
+.bnb-mine .down { color: var(--down); }
+.bnb-mine .bnb-sell { margin-left: auto; padding: 2px 10px; font-size: 12px; }
+.bnb .live-row { width: 100%; }
+.bnb .live-row .l2 { flex-wrap: wrap; row-gap: 4px; }
+.bnb .live-row .l2 b, .bnb .live-row .what { flex: none; }
+.bnb .live-item { grid-template-columns: minmax(0, 1fr); }
+.bnb .live-item.picked { border-left-color: var(--mint); background: var(--panel-hi); }
+.bnb-coin { margin: 10px 0; padding: 12px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel-2); }
+.bnb-coin header { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bnb-coin h3 { margin: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bnb-coin header b { font: 600 15px var(--font-mono), monospace; }
+.bnb-buy { margin-left: auto; flex: none; padding: 5px 14px; border-radius: var(--r); font-weight: 600; font-size: 13px; text-decoration: none; color: #04150f; background: var(--mint); }
+.bnb-sell { flex: none; padding: 4px 13px; border-radius: var(--r); font-weight: 600; font-size: 13px; text-decoration: none; color: var(--down); border: 1px solid color-mix(in srgb, var(--down) 55%, transparent); }
+.bnb-sell:hover, .bnb-sell:focus-visible { color: #fff; background: var(--down); }
+.live-item > .live-links { padding: 0 10px; }
+.bnb-x { flex: none; border: 0; background: none; color: var(--muted); font-size: 20px; line-height: 1; padding: 4px 8px; cursor: pointer; }
+.bnb-x:hover { color: var(--text); }
+.bnb-coin dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin: 12px 0; }
+.bnb-coin dt { font-size: 11px; color: var(--muted); }
+.bnb-coin dd { margin: 2px 0 0; font: 500 13px var(--font-mono), monospace; overflow-wrap: anywhere; }
+.bnb-buyers, .bnb-wallets ul { list-style: none; margin: 0 0 10px; padding: 0; font-size: 12px; }
+.bnb-buyers li, .bnb-wallets li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); color: var(--muted); }
+.bnb-buyers a, .bnb-wallets a { color: var(--text); text-decoration: none; }
+.bnb-buyers a:hover, .bnb-wallets a:hover { text-decoration: underline; }
+.bnb-coin .live-links { flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.bnb-coin .live-links a, .bnb-coin .live-links .ca { display: inline; opacity: 1; }
+.bnb-wallets { margin-top: 14px; font-size: 13px; }
+.bnb-wallets summary { cursor: pointer; padding: 6px 0; }
+.bnb-wallets form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 10px; }
+.bnb-wallets input:first-child { flex: 1 1 280px; min-width: 0; }
+.bnb-wallets li button { border: 0; background: none; color: var(--muted); font-size: 12px; cursor: pointer; padding: 2px 4px; }
+.bnb-wallets li button:hover { color: var(--text); text-decoration: underline; }
+
+/* The vamp check: the opened coin's card (SameNameCard) and the feed rows' chip (NameChip). */
+.same-name { margin: 8px 0; padding: 8px 10px; border-left: 3px solid var(--line-strong); border-radius: 4px; background: color-mix(in srgb, var(--text) 4%, transparent); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.same-name p { margin: 0 0 4px; }
+.same-name p:last-child { margin-bottom: 0; }
+.same-name b { color: var(--text); margin-right: 4px; }
+.same-name.vamp { border-left-color: var(--down); background: color-mix(in srgb, var(--down) 10%, transparent); color: var(--text); }
+.same-name.vamp b, .same-name .bad { color: var(--down); }
+.same-name.reused { border-left-color: var(--warn, #e0a83a); }
+.same-name.reused b { color: var(--warn, #e0a83a); }
+.same-name.first { border-left-color: var(--mint); }
+.same-name.first b { color: var(--mint); }
+.same-name ul { list-style: none; margin: 4px 0; padding: 0; }
+.same-name li { display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 3px 0; font: 11px var(--font-mono), monospace; color: var(--muted); }
+.same-name li a, .same-name p a { color: var(--text); }
+.same-name li i { font-style: normal; color: var(--down); }
+.name-chip { flex: none; padding: 0 5px; border-radius: 4px; font: 600 11px var(--font-mono), monospace; font-style: normal; color: var(--muted); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.name-chip.vamp { color: #fff; background: color-mix(in srgb, var(--down) 80%, #000); }
+.name-chip.reused { color: var(--warn, #e0a83a); background: color-mix(in srgb, var(--warn, #e0a83a) 12%, transparent); }
+.name-chip.unknown { font-weight: 400; opacity: 0.7; }
+.same-name.legit p[role="status"] { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.same-name.legit b.up { color: var(--mint); }
+.same-name.legit b.down, .same-name.legit li.bad { color: var(--down); }
+.same-name.legit li.warn { color: var(--warn, #e0a83a); }
+.same-name.legit li.good { color: var(--mint); }

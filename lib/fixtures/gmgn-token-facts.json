@@ -1,0 +1,76 @@
+{
+ "info": {
+  "address": "GMbRPG7XoDra2CW7Q2KJwnVpgy7mAT1eRAsziNuooCZ9",
+  "creation_timestamp": 1792242336,
+  "holder_count": 40,
+  "image_dup_count": 8,
+  "liquidity": "7916.75081341998",
+  "launchpad_progress": 0.2821367592499924,
+  "price": {
+   "buys_1h": 670,
+   "sells_1h": 489
+  },
+  "dev": {
+   "creator_token_status": "creator_close",
+   "top_10_holder_rate": "0.1854"
+  }
+ },
+ "holders": {
+  "list": [
+   {
+    "addr_type": 2,
+    "amount_percentage": 0.7762373362388311,
+    "maker_token_tags": [
+     "top_holder"
+    ],
+    "tags": []
+   },
+   {
+    "addr_type": 0,
+    "amount_percentage": 0,
+    "maker_token_tags": [
+     "sniper",
+     "paper_hands"
+    ],
+    "tags": [
+     "axiom"
+    ]
+   },
+   {
+    "addr_type": 0,
+    "amount_percentage": 0.035636188613251,
+    "maker_token_tags": [
+     "top_holder",
+     "bundler"
+    ],
+    "tags": [
+     "gmgn"
+    ]
+   },
+   {
+    "addr_type": 0,
+    "amount_percentage": 0.035427823638986,
+    "maker_token_tags": [
+     "top_holder",
+     "bundler"
+    ],
+    "tags": []
+   },
+   {
+    "addr_type": 0,
+    "amount_percentage": 0.02,
+    "maker_token_tags": [
+     "fresh_wallet",
+     "rat_trader"
+    ],
+    "tags": [
+     "smart_degen"
+    ]
+   },
+   {
+    "addr_type": 0,
+    "amount_percentage": 0.01
+   }
+  ]
+ }
+}

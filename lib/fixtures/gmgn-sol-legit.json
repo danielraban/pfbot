@@ -1,0 +1,34 @@
+{
+  "info": {
+    "address": "HkywsKMf5FDj7QpgRE3BoE2nJqJauxEVbGjpnYe6pump",
+    "symbol": "2",
+    "creation_timestamp": 1795664586,
+    "holder_count": 140,
+    "launchpad": "pump",
+    "launchpad_status": 1,
+    "launchpad_progress": 1,
+    "liquidity": "7694.921573473905",
+    "dev": {
+      "creator_address": "8s927nFr7zjUGWk9Eok2pTckSAP2QLQUL5dzAeDhSJ98",
+      "creator_token_status": "creator_close",
+      "top_10_holder_rate": "0.2587",
+      "creator_open_count": 29
+    },
+    "stat": {
+      "creator_created_count": 5110,
+      "creator_hold_rate": "0",
+      "top_10_holder_rate": "0.2587"
+    }
+  },
+  "security": {
+    "address": "HkywsKMf5FDj7QpgRE3BoE2nJqJauxEVbGjpnYe6pump",
+    "is_honeypot": null,
+    "honeypot": 0,
+    "renounced_freeze_account": true,
+    "renounced_mint": true,
+    "can_not_sell": 0,
+    "buy_tax": "0",
+    "sell_tax": "0",
+    "top_10_holder_rate": "0.2587"
+  }
+}

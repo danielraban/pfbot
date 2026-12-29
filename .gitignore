@@ -1,0 +1,28 @@
+# secrets — never commit
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*keypair*.json
+id.json
+
+# local Claude Code overrides
+.claude/settings.local.json
+
+# next
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# local tool state
+.omc/
+
+# KOL trade log
+data/
+
+# browser tool output
+.playwright-mcp/
+logs/
