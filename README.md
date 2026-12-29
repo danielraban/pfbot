@@ -17,7 +17,18 @@ A local desk for copy-trading pump.fun wallets on Solana. It watches wallets you
   </tr>
 </table>
 
-![Settings: switches that turn rules off without a restart](screenshots/settings.png)
+<table>
+  <tr>
+    <td><img src="screenshots/accounts.png" alt="Accounts tab: extra wallets with balances and coins, transfers, bot and treasury"></td>
+    <td><img src="screenshots/settings.png" alt="Settings tab: switches that turn rules off without a restart"></td>
+  </tr>
+  <tr>
+    <td align="center">Accounts</td>
+    <td align="center">Settings</td>
+  </tr>
+</table>
+
+![Settings: copy rules and every setting with its value, .env name and what it does](screenshots/settings-rules.png)
 
 <sub>Screenshots use made-up wallets, coins and trades, with trading off.</sub>
 
