@@ -1,0 +1,2 @@
+# Jupiter quote fixture: ammKey values are public pool addresses, not keys.
+lib/fixtures/jup-build-pump-sol.json:generic-api-key:1
