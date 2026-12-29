@@ -4,6 +4,23 @@ A local desk for copy-trading pump.fun wallets on Solana. It watches wallets you
 
 > **Warning.** With `PUMP_LIVE=1`, this app signs and sends real transactions with real SOL. Memecoin trading loses money far more often than not. This is a personal tool shared as is, with no warranty and no support. Run it on your own machine only: it has no login, so **never deploy it** to a public host.
 
+![Desk: held coins with live P/L, quick sell buttons, copy setup](screenshots/desk.png)
+
+<table>
+  <tr>
+    <td><img src="screenshots/live-feed.png" alt="Live feed of watched wallets' buys and the bot's exits"></td>
+    <td><img src="screenshots/wallets.png" alt="Wallets tab: watched wallets, copy mode, score and our copies' results"></td>
+  </tr>
+  <tr>
+    <td align="center">Live feed</td>
+    <td align="center">Wallets</td>
+  </tr>
+</table>
+
+![Settings: switches that turn rules off without a restart](screenshots/settings.png)
+
+<sub>Screenshots use made-up wallets, coins and trades, with trading off.</sub>
+
 ## Setup
 
 ```bash
