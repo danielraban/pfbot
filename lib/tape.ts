@@ -378,7 +378,7 @@ export function startTape(senderUrl?: string): void {
   }
 }
 
-function curvePda(mint: string): string {
+export function curvePda(mint: string): string {
   return PublicKey.findProgramAddressSync(
     [Buffer.from("bonding-curve"), new PublicKey(mint).toBuffer()],
     PUMP,

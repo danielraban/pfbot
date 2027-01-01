@@ -1,4 +1,4 @@
-import { bags, buy, entries, prefetch, sell, sellRest, solBalance, solBalanceAt, walletCheck, withConfirmedImpact } from "@/lib/trade";
+import { bags, buy, entries, prefetch, sell, sellRest, solBalance, solBalanceAt, supplies, walletCheck, withConfirmedImpact } from "@/lib/trade";
 import { keptTrades, PULSE_MS } from "@/lib/chart-data";
 import { mintIn } from "@/lib/format";
 import { FORBIDDEN, foreign, isAddress, offHost } from "@/lib/same-site";
@@ -442,6 +442,12 @@ export async function POST(req: Request) {
   }
   if (body.action === "balance") return Response.json(await solBalanceAt().catch(() => ({ sol: null, slot: null })));
   if (body.action === "entries") return Response.json(await entries().catch(() => ({})));
+  if (body.action === "supplies") {
+    const { mints } = body as { mints?: unknown };
+    const list = Array.isArray(mints) ? mints.filter((m): m is string => typeof m === "string" && isAddress(m)).slice(0, 50) : [];
+    // null: the read failed, the page asks again.
+    return Response.json(await supplies(list).catch(() => null));
+  }
   const mint = body.mint ?? "";
   if (!isAddress(mint)) return Response.json({ ok: false, error: "bad mint" }, { status: 400 });
   if (body.action === "why") return Response.json(await explain(mint));

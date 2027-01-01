@@ -24,6 +24,27 @@ export function formatUsd(n: number): string {
   return `$${Math.round(n)}`;
 }
 
+const UNITS: Record<string, number> = { k: 1e3, m: 1e6, b: 1e9 };
+
+/** A dollar amount as typed: "100k", "$1.5m", "250,000". Null for anything else and for zero. Commas only group thousands, never with k/m/b: "1,5m" and "1,250m" are refused, not read as 15m and 1.25b. */
+export function parseUsdAmount(text: string): number | null {
+  const m = /^\$?(?:([1-9]\d{0,2}(?:,\d{3})+(?:\.\d*)?)|(\d+(?:\.\d*)?|\.\d+)([kmb])?)$/i.exec(text.replace(/\s/g, ""));
+  const n = m ? Number((m[1] ?? m[2]!).replaceAll(",", "")) * (UNITS[(m[3] ?? "").toLowerCase()] ?? 1) : 0;
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * The supply a coin's market cap counts. pump.fun counts 1B for its coins and ignores burns, except a mayhem coin
+ * (its real supply). A coin with no pump curve counts its real supply too.
+ */
+export const capSupply = (real: number, curve: { mayhem: boolean } | null): number => (curve && !curve.mayhem ? 1e9 : real);
+
+/** What held coins are worth in USD at a market cap, before sell fees; P/L needs a cost. */
+export function valueAtCap(tokens: number, capUsd: number, costUsd: number | null, supply: number): { usd: number; pnl: number | null; multiple: number | null } {
+  const usd = (tokens * capUsd) / supply;
+  return costUsd != null && costUsd > 0 ? { usd, pnl: usd - costUsd, multiple: usd / costUsd } : { usd, pnl: null, multiple: null };
+}
+
 /** A market cap limit: kept to one decimal, so $15.5k reads as the rule uses it. */
 export function capLimit(n: number): string {
   if (n >= 999_950) return `$${+(n / 1_000_000).toFixed(1)}m`;

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Flow } from "@/lib/intel";
+import { parseUsdAmount, valueAtCap } from "@/lib/format";
 import { holdOddsText, holdOddsTitle, type HoldOdds } from "@/lib/hold-odds";
 
 /** Presentational pieces of the desk: the page rail, KPI cards and the Cards / Table switch. Data and handlers come from desk.tsx. */
@@ -89,9 +90,14 @@ export type PositionCardProps = {
   solPrice: number;
   /** Change from our entry, %; null = no cost found (airdrop) or no price. */
   pct: number | null;
-  /** What the coins held cost and the market cap paid (pump coins only: 1B supply), in SOL; null = no cost found. */
+  /** What the coins held cost and the market cap paid, in SOL; null = no cost found. */
   costSol?: number | null;
   entryCapSol?: number | null;
+  /** Coins held, and the "if cap hits" target in USD (useCapTarget): the line with their worth at that cap. */
+  tokens?: number;
+  targetUsd?: number | null;
+  /** The supply its cap counts (capSupply); unset (not read yet) = no line, never a guess. */
+  supply?: number;
   /** DexScreener trade counts, 5 m volume and 5 m price change; none until its first 5 s poll. */
   flow?: Flow;
   /** Past copies' odds from here (lib/hold-odds.ts): bot copies in their first 10 min only. */
@@ -117,6 +123,9 @@ export type PositionCardProps = {
 };
 
 export const compactUsd = (v: number) => (v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : v.toFixed(0));
+
+/** Cents under $100, whole dollars above: three numbers fit on one card line. */
+const shortUsd = (v: number) => v.toFixed(v < 100 ? 2 : 0);
 
 /**
  * Who manages a held coin: the bot (its exits run: stop, trail, free trim) or you (no automatic exit: a hand buy, or a
@@ -162,6 +171,7 @@ export function PositionCard(p: PositionCardProps) {
   const tone = p.pct == null ? "" : p.pct >= 0 ? "up" : "down";
   const pct = p.pct == null ? <span className="dim">{p.note.startsWith("No buy") ? "not bought" : "no price"}</span> : `${p.pct >= 0 ? "+" : ""}${Math.abs(p.pct) < 10 ? p.pct.toFixed(1) : Math.round(p.pct)}%`;
   const value = p.valueSol == null ? "—" : `${p.valueSol < 0.01 ? p.valueSol.toPrecision(2) : p.valueSol.toFixed(3)} SOL`;
+  const at = p.targetUsd != null && p.tokens != null && p.supply != null ? valueAtCap(p.tokens, p.targetUsd, p.costSol != null && p.solPrice > 0 ? p.costSol * p.solPrice : null, p.supply) : null;
   return (
     <div className={`card2 pos-card${big ? ` glow-${tone}` : ""}`}>
       <button type="button" className="pos-head" onClick={p.onOpen} title="Open the coin">
@@ -194,6 +204,17 @@ export function PositionCard(p: PositionCardProps) {
           {p.valueSol != null ? (
             <span className={p.valueSol >= p.costSol ? "up" : "down"}>
               {p.valueSol >= p.costSol ? "+" : "−"}${Math.abs((p.valueSol - p.costSol) * p.solPrice).toFixed(2)}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      {at && p.targetUsd != null ? (
+        <div className="pos-cost dim" title={`${p.solPrice > 0 ? `${(at.usd / p.solPrice).toFixed(3)} SOL at today's SOL price. ` : ""}What you hold at a $${compactUsd(p.targetUsd)} market cap, before sell fees and price impact`}>
+          <span>At ${compactUsd(p.targetUsd)}</span>
+          <span>${shortUsd(at.usd)}</span>
+          {at.pnl != null && at.multiple != null ? (
+            <span className={at.pnl >= 0 ? "up" : "down"}>
+              {at.pnl >= 0 ? "+" : "−"}${shortUsd(Math.abs(at.pnl))} ({at.multiple.toFixed(1)}x)
             </span>
           ) : null}
         </div>
@@ -237,6 +258,40 @@ export function PositionCard(p: PositionCardProps) {
       </div>
       {p.wallets}
     </div>
+  );
+}
+
+const CAP_KEY = "pfbot-cap-target";
+
+/** The "if cap hits" target as typed, remembered in this browser, and its dollars (null = empty or not an amount). */
+export function useCapTarget(): { text: string; usd: number | null; set: (v: string) => void } {
+  const [text, setText] = useState("100k");
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(CAP_KEY);
+      if (saved != null) setText(saved);
+    } catch {
+      // private window or blocked storage: 100k
+    }
+  }, []);
+  const set = (v: string) => {
+    setText(v);
+    try {
+      localStorage.setItem(CAP_KEY, v);
+    } catch {
+      // not saved: the target holds until reload
+    }
+  };
+  return { text, usd: parseUsdAmount(text), set };
+}
+
+/** One market cap target for every held card. */
+export function CapTarget({ target }: { target: ReturnType<typeof useCapTarget> }) {
+  return (
+    <label className="cap-target" title="Each coin below shows what it would be worth at this market cap. Type 100k, 1.5m or 250000">
+      If cap hits $
+      <input value={target.text} placeholder="100k" spellCheck={false} autoComplete="off" aria-invalid={target.text.trim() !== "" && target.usd == null} onChange={(ev) => target.set(ev.target.value)} />
+    </label>
   );
 }
 

@@ -19,7 +19,7 @@ import type { CoinIntel } from "@/lib/tape";
 import { CapSpark, MiniSpark, PnlCurve, PositionChart, Ticker, WalletBars } from "./charts";
 import { WalletDrawer, type WalletFact } from "./wallet-drawer";
 import { pnlCurve, positionLines } from "@/lib/chart-data";
-import { CoinLogo, Kpi, PositionCard, Rail, useFlash, useView, ViewToggle } from "./cards";
+import { CapTarget, CoinLogo, Kpi, PositionCard, Rail, useCapTarget, useFlash, useView, ViewToggle } from "./cards";
 import { SetupDeck } from "./setup-deck";
 import { coinUrl, pumpCoinIn, walletUrl } from "@/lib/format";
 import { Alerts } from "./alerts";
@@ -135,6 +135,7 @@ export function Desk({ config }: { config: Config }) {
   const pickedFor = useRef("");
   // Wallet coins with no position, cost or real value (stablecoins, airdrops, dust) fold under one line.
   const [showRest, setShowRest] = useState(false);
+  const capTarget = useCapTarget();
   const [walletView, setWalletView] = useView("wallets");
   const [walletTab, setWalletTab] = useState<"list" | "review" | "check">("list");
   // "/" or ⌘K / Ctrl+K jumps to the coin search (not while typing in another field).
@@ -256,6 +257,35 @@ export function Desk({ config }: { config: Config }) {
       clearTimeout(retry);
     };
   }, [tradeFrom, pickedKey, entriesRetry]);
+  // The supply each held coin's cap counts, for the Entry cap and the "if cap hits" line. Read for new coins, then
+  // every 10 min (burns); a coin still missing is asked again after 15 s.
+  const [supplyByMint, setSupplyByMint] = useState<Record<string, number>>({});
+  const supplyKey = [...new Set([...bags, ...(pickedBags ?? [])].map((bag) => bag.mint))].filter((m) => !STABLES.has(m)).sort().join();
+  useEffect(() => {
+    if (!supplyKey) return;
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const mints = supplyKey.split(",");
+    const load = async () => {
+      let missing = document.hidden;
+      // 50 a call, the route's limit: a wallet full of airdrops must not push a held coin out.
+      for (let i = 0; i < mints.length && !document.hidden; i += 50) {
+        const part = mints.slice(i, i + 50);
+        const r = await postTrade<Record<string, unknown>>({ action: "supplies", mints: part });
+        if (stop) return;
+        // Only numbers for the coins asked: an error reply is an object too.
+        const got = part.flatMap((m) => (typeof r?.[m] === "number" && r[m] > 0 ? [[m, r[m]] as const] : []));
+        if (got.length > 0) setSupplyByMint((prev) => ({ ...prev, ...Object.fromEntries(got) }));
+        if (got.length < part.length || document.hidden) missing = true;
+      }
+      timer = setTimeout(() => void load(), missing ? 15_000 : 10 * 60_000);
+    };
+    void load();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [supplyKey]);
   useEffect(() => {
     if (tradeFrom === "main") return;
     let stop = false;
@@ -994,6 +1024,7 @@ export function Desk({ config }: { config: Config }) {
       <h2>
         {/* Today's P/L lives in the header's P/L card (booked, with open under it). */}
         Wallet {heldBags.length > 0 ? <span className="count">{heldBags.length}</span> : null}
+        {heldBags.length > 0 ? <CapTarget target={capTarget} /> : null}
       </h2>
       {heldBags.length === 0 ? (
         <p className="empty">No open positions.</p>
@@ -1017,7 +1048,9 @@ export function Desk({ config }: { config: Config }) {
                 solPrice={solPrice}
                 pct={changePct(entry, cap)}
                 costSol={entry ? entry * Number(bag.ui) : null}
-                entryCapSol={entry && bag.mint.endsWith("pump") ? entry * 1e9 : null}
+                tokens={Number(bag.ui)}
+                targetUsd={capTarget.usd} supply={supplyByMint[bag.mint]}
+                entryCapSol={entry && supplyByMint[bag.mint] ? entry * supplyByMint[bag.mint] : null}
                 flow={flows[bag.mint]}
                 // The engine's own pct (no fees), as the replay measured.
                 odds={pos?.rule === "copy" && pos.openedAt && !pos.openedGuess && !(pos.adds && pos.adds > 0) ? holdOdds(pos.pct, (Date.now() - pos.openedAt) / 1000) : null}
@@ -1274,6 +1307,7 @@ export function Desk({ config }: { config: Config }) {
       <h2>
         {viewing.name} {pickedHeld.length > 0 ? <span className="count">{pickedHeld.length}</span> : null}
         <span className="dim"> · extra wallet: no bot. Pick Main (bot) at the top for the bot&apos;s coins.</span>
+        {pickedHeld.length > 0 ? <CapTarget target={capTarget} /> : null}
       </h2>
       {auto?.positions.length ? (
         // The bot's own positions stay one click away: their cards (Sell, Stop, Hold) are Main's.
@@ -1307,7 +1341,9 @@ export function Desk({ config }: { config: Config }) {
               solPrice={solPrice}
               pct={changePct(entry, cap)}
               costSol={entry ? entry * Number(bag.ui) : null}
-              entryCapSol={entry && bag.mint.endsWith("pump") ? entry * 1e9 : null}
+              tokens={Number(bag.ui)}
+              targetUsd={capTarget.usd} supply={supplyByMint[bag.mint]}
+              entryCapSol={entry && supplyByMint[bag.mint] ? entry * supplyByMint[bag.mint] : null}
               flow={flows[bag.mint]}
               note={entry ? `${viewing.name} holds ${tokenCount.format(Number(bag.ui))}; entry ${(entry * 1e9).toFixed(1)} SOL cap, fees and tip included` : `${viewing.name} holds ${tokenCount.format(Number(bag.ui))}. No buy of this coin found in its history, so there is no cost to measure P/L against.`}
               spark={<PositionChart points={(capTrail.get(bag.mint) ?? []).slice(-120).map((p) => ({ t: p.t, v: p.sol }))} lines={lines} />}
