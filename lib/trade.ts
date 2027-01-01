@@ -52,7 +52,9 @@ import { avgEntrySol, buyFill, fillsSinceFlat, heldAfter, sellFill, sellRaw, tra
 import { jupBuild, SOL_MINT, TX_MAX_BYTES, txSize } from "./jupiter";
 import { noteRpc, type RpcSource } from "./rpc-meter";
 import { solUsd, solUsdNow } from "./sol-price";
-import { lastCapSol, launchByMint, tokenNames } from "./tape";
+import { curvePda, lastCapSol, launchByMint, tokenNames } from "./tape";
+import { curveMayhem } from "./launches";
+import { capSupply } from "./format";
 import { EarlyReads } from "./early";
 import { compileV1, signV1 } from "./tx-v1";
 import type { CurveEvent } from "./copy-logs";
@@ -1834,6 +1836,28 @@ export async function holdings(): Promise<Holding[]> {
       return { mint: bag.mint, symbol: bag.symbol, tokens: Number(bag.ui), entry: found?.entry ?? null, lastBuyAt: found?.lastBuyAt ?? 0 };
     }),
   );
+}
+
+const supplyByMint = new Map<string, { supply: number; at: number }>();
+// Burns move it slowly. Just under the page's 10 min re-read, so each of those reads the chain once.
+const SUPPLY_TTL_MS = 9 * 60_000;
+
+/** The supply each coin's market cap counts (capSupply), for the desk's Entry cap and "if cap hits" line. One RPC call for the coins due; a failed read throws. */
+export async function supplies(mints: string[]): Promise<Record<string, number>> {
+  const due = mints.filter((m) => Date.now() - (supplyByMint.get(m)?.at ?? 0) > SUPPLY_TTL_MS).slice(0, 50);
+  if (due.length > 0) {
+    const keys = due.map((m) => new PublicKey(m));
+    const infos = await connection().getMultipleAccountsInfo([...keys, ...due.map((m) => new PublicKey(curvePda(m)))]);
+    due.forEach((mint, i) => {
+      const info = infos[i];
+      if (!info) return;
+      const { supply, decimals } = unpackMint(keys[i]!, info, info.owner);
+      const curve = infos[due.length + i];
+      const counted = capSupply(Number(supply) / 10 ** decimals, curve?.data.length ? { mayhem: curveMayhem(curve.data) } : null);
+      if (counted > 0) supplyByMint.set(mint, { supply: counted, at: Date.now() });
+    });
+  }
+  return Object.fromEntries(mints.flatMap((m) => (supplyByMint.has(m) ? [[m, supplyByMint.get(m)!.supply]] : [])));
 }
 
 /** The trading wallet's address (public). */
